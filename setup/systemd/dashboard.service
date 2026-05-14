@@ -1,0 +1,29 @@
+[Unit]
+Description=excel-mail-kpi-dashboard — FastAPI server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+WorkingDirectory=@REPO_DIR@
+EnvironmentFile=@REPO_DIR@/.env
+ExecStart=@REPO_DIR@/venv/bin/uvicorn src.app:app \
+    --host 127.0.0.1 --port 8003 --no-access-log
+Restart=always
+RestartSec=5
+
+# Hardening (safe defaults — relax if you bind to a privileged port etc.)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@REPO_DIR@/db @REPO_DIR@/logs
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

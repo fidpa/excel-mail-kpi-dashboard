@@ -1,0 +1,15 @@
+[Unit]
+Description=excel-mail-kpi-dashboard — nightly pipeline timer
+Documentation=https://github.com/<your-account>/excel-mail-kpi-dashboard
+
+[Timer]
+# Nightly run at 02:00 local time. The pipeline also has a built-in retry loop
+# (default: 3 attempts with 30 minutes between them).
+OnCalendar=*-*-* 02:00:00
+# Catch up if the system was off when the timer should have fired.
+Persistent=true
+# Small random jitter so multiple servers do not hammer Exchange in lockstep.
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

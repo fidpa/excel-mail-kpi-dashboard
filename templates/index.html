@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>KPI Dashboard</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KPI Dashboard">
+  <link rel="apple-touch-icon" href="/static/icon-180.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      background: #f8f9fa;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* ─── Header ────────────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header img { height: 32px; width: 32px; object-fit: contain; }
+    header h1 { font-size: 16px; font-weight: 700; color: #1e293b; letter-spacing: 0.01em; }
+    #status {
+      font-size: 12px;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+
+    /* ─── Controls ──────────────────────────────────────────────────────── */
+    .controls {
+      display: flex;
+      gap: 10px;
+      padding: 8px 24px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e2e8f0;
+      align-items: center;
+    }
+    .controls label { font-size: 12px; color: #64748b; }
+    .controls select, .controls input {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .controls button {
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      padding: 4px 6px;
+      font-size: 15px;
+      cursor: pointer;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+    .controls button:hover { color: #334155; }
+
+    /* ─── Table Wrapper ─────────────────────────────────────────────────── */
+    .table-wrapper {
+      overflow-x: auto;
+      padding: 20px 0 48px;
+    }
+
+    /* ─── Table ─────────────────────────────────────────────────────────── */
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: auto;
+    }
+
+    /* Sticky label column */
+    th:first-child, td:first-child {
+      position: sticky;
+      left: 0;
+      background: #ffffff;
+      z-index: 4;
+      min-width: 300px;
+    }
+    th:first-child { z-index: 5; }
+
+    /* Sticky separator — pseudo-element for clean edge */
+    th:first-child::after, td:first-child::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 2px;
+      background: #e2e8f0;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 500;
+      font-size: 11px;
+      text-align: center;
+      padding: 9px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #edf0f4;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    th:first-child {
+      text-align: left;
+      border-right: none;
+    }
+    th.date-header { min-width: 110px; }
+    th.kw-header {
+      background: #f1f5f9;
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 4px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      border-left: 2px solid #cbd5e1;
+    }
+    th.kw-header:first-of-type { border-left: none; }
+
+    td {
+      padding: 8px 14px;
+      border-bottom: 1px solid #eef0f4;
+      border-right: 1px solid #f4f5f7;
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    td:first-child {
+      text-align: left;
+      color: #475569;
+      font-size: 12px;
+      padding-left: 10px;
+      border-right: none;
+    }
+
+    /* ─── KPI Label Styling ──────────────────────────────────────────────── */
+    .kpi-prefix {
+      font-weight: 600;
+      color: #334155;
+      margin-right: 1px;
+    }
+    .kpi-desc {
+      font-weight: 400;
+      color: #64748b;
+    }
+
+    /* ─── Row Groups (section headers) ──────────────────────────────────── */
+    tr.group-header td {
+      background: #f8f9fa;
+      color: #334155;
+      font-weight: 600;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      padding: 6px 14px;
+      border-top: 2px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #edf0f4;
+    }
+    tr.group-header td:first-child {
+      background: #f8f9fa;
+      border-left: 3px solid #3b82f6;
+      border-right: none;
+      padding-left: 8px;
+      z-index: 4;
+    }
+
+    /* ─── Data Rows ──────────────────────────────────────────────────────── */
+    tr.data-row:hover td { background: #f0f5ff; }
+    tr.data-row:hover td:first-child { background: #f0f5ff; }
+    tr.data-row:hover td.cell-green  { background: rgb(159,206,99);  }
+    tr.data-row:hover td.cell-blue   { background: rgb(124,199,232); }
+    tr.data-row:hover td.cell-orange { background: rgb(245,194,66);  }
+    tr.data-row:hover td.cell-red    { background: rgb(241,35,51);   }
+    tr.data-row td { font-size: 13px; }
+
+    /* ─── Info-Zeilen (kursiv, keine Hintergrundfarbe) ───────────────────── */
+    tr.info-row td { font-style: italic; color: #64748b; font-size: 13px; }
+    tr.info-row td:first-child { color: #64748b; }
+
+    /* ─── Cell Color Classes ──────────────────────────────────────────────
+       Logik folgt (Schwellenwerte vom User), Platzhalter-Klassen bereits vergeben
+    ──────────────────────────────────────────────────────────────────────── */
+    .cell-green  { background: rgb(159,206,99);  color: #000; font-weight: 500; }
+    .cell-blue   { background: rgb(124,199,232); color: #000; font-weight: 500; }
+    .cell-orange { background: rgb(245,194,66);  color: #000; font-weight: 500; }
+    .cell-red    { background: rgb(241,35,51);   color: #000; font-weight: 500; }
+    .cell-null   { color: #94a3b8; font-style: italic; }
+    .cell-error  { color: #dc2626; font-size: 10px; }
+
+    /* Today highlight */
+    th.today { background: #2563eb; color: #ffffff; border-bottom: 2px solid #1d4ed8; font-weight: 700; }
+    td.today-col { background: #eff6ff; }
+    td.today-col.cell-green  { background: rgb(159,206,99);  }
+    td.today-col.cell-blue   { background: rgb(124,199,232); }
+    td.today-col.cell-orange { background: rgb(245,194,66);  }
+    td.today-col.cell-red    { background: rgb(241,35,51);   }
+
+    /* ─── Custom Tooltip ─────────────────────────────────────────────────── */
+    #tooltip {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      background: #1e293b;
+      color: #f1f5f9;
+      font-size: 13px;
+      line-height: 1.6;
+      letter-spacing: 0.01em;
+      white-space: pre-line;
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.28);
+      max-width: 320px;
+      pointer-events: none;
+    }
+    #tooltip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: #1e293b;
+    }
+    [data-tooltip] { cursor: help; }
+
+    /* ─── Footer ─────────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 12px;
+      font-size: 11px;
+      color: #94a3b8;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    /* ─── Loading / Error states ─────────────────────────────────────────── */
+    #loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: #64748b;
+      font-size: 14px;
+    }
+    #error-msg {
+      display: none;
+      margin: 20px;
+      padding: 16px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      color: #dc2626;
+      font-size: 12px;
+    }
+
+    /* ─── Pipeline-Status-Banner ─────────────────────────────────────────────── */
+    #staleness-banner {
+      display: none;
+      margin: 0;
+      padding: 8px 24px;
+      background: #fef3c7;
+      border-bottom: 1px solid #f59e0b;
+      color: #92400e;
+      font-size: 12px;
+      text-align: center;
+    }
+    #staleness-banner.error {
+      background: #fef2f2;
+      border-bottom: 1px solid #ef4444;
+      color: #dc2626;
+    }
+
+    /* ─── Mobile View (default: hidden, shown via media query) ──────────────── */
+    .mobile-view { display: none; }
+
+    /* ─── Desktop: Zoom-Controls sichtbar ───────────────────────────────────── */
+    .zoom-controls { display: inline-flex; align-items: center; gap: 4px; }
+
+
+    /* ─── Mobile Responsive ≤768px ──────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .table-wrapper { display: none !important; }
+      .mobile-view { display: block; }
+
+      /* Compact header */
+      header { padding: 10px 14px; }
+      header h1 { font-size: 13px; }
+      header img { height: 26px; width: 26px; }
+      #status { font-size: 11px; padding: 3px 8px; }
+
+      /* Zoom-Controls ausblenden */
+      .zoom-controls { display: none !important; }
+
+      /* Controls kompakter */
+      .controls { padding: 6px 14px; }
+
+      /* Mobile Nav: ‹ Datum › */
+      .mobile-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .mobile-nav button {
+        background: transparent;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 6px 16px;
+        font-size: 22px;
+        cursor: pointer;
+        color: #475569;
+        line-height: 1;
+        min-width: 44px;
+        min-height: 44px;
+      }
+      .mobile-nav button:disabled { color: #cbd5e1; border-color: #e2e8f0; cursor: default; }
+      .mobile-date {
+        font-size: 15px;
+        font-weight: 600;
+        color: #1e293b;
+        text-align: center;
+        flex: 1;
+        padding: 0 8px;
+      }
+
+      /* Mobile Cards Container */
+      #mobile-cards { padding-bottom: 48px; }
+
+      /* Gruppenheader */
+      .mobile-group-header {
+        padding: 7px 14px;
+        background: #f8f9fa;
+        color: #334155;
+        font-weight: 600;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        border-top: 2px solid #e2e8f0;
+        border-bottom: 1px solid #e2e8f0;
+        border-left: 3px solid #3b82f6;
+      }
+
+      /* KPI-Zeile */
+      .mobile-kpi-row {
+        display: flex;
+        align-items: stretch;
+        min-height: 44px;
+        border-bottom: 1px solid #eef0f4;
+      }
+      .mobile-color-bar {
+        width: 4px;
+        flex-shrink: 0;
+      }
+      .mobile-color-bar.cell-green  { background: rgb(159,206,99);  }
+      .mobile-color-bar.cell-blue   { background: rgb(124,199,232); }
+      .mobile-color-bar.cell-orange { background: rgb(245,194,66);  }
+      .mobile-color-bar.cell-red    { background: rgb(241,35,51);   }
+      .mobile-color-bar.cell-null   { background: #e2e8f0; }
+      .mobile-kpi-inner {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        padding: 8px 14px 8px 10px;
+        gap: 8px;
+      }
+      .mobile-kpi-label {
+        flex: 1;
+        font-size: 12px;
+        color: #475569;
+        line-height: 1.4;
+      }
+      .mobile-kpi-label .kpi-prefix { font-weight: 600; color: #334155; margin-right: 1px; }
+      .mobile-kpi-label .kpi-desc   { font-weight: 400; color: #64748b; }
+      .mobile-kpi-value {
+        font-size: 14px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: #000;
+        text-align: right;
+        flex-shrink: 0;
+        padding: 3px 10px;
+        border-radius: 6px;
+        background: #e2e8f0;
+      }
+      .mobile-kpi-value.cell-green  { background: rgb(159,206,99);  }
+      .mobile-kpi-value.cell-blue   { background: rgb(124,199,232); }
+      .mobile-kpi-value.cell-orange { background: rgb(245,194,66);  }
+      .mobile-kpi-value.cell-red    { background: rgb(241,35,51);   }
+      .mobile-kpi-value.cell-null   { background: transparent; color: #94a3b8; font-weight: 400; }
+
+      /* Info-Zeile (kursiv, kein Farbbalken) */
+      .mobile-info-row {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        border-bottom: 1px solid #eef0f4;
+        padding: 7px 14px 7px 18px;
+        gap: 8px;
+        font-style: italic;
+      }
+      .mobile-info-row .mobile-kpi-label { color: #64748b; font-style: italic; }
+      .mobile-info-row .mobile-kpi-value { font-size: 13px; color: #64748b; font-style: italic; flex-shrink: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <img src="/static/logo.png" alt="Logo">
+    <h1>KPI Dashboard</h1>
+  </div>
+  <div id="status">Loading…</div>
+</header>
+
+<div class="controls">
+  <label>Show days:
+    <select id="limit-select">
+      <option value="3">3 days</option>
+      <option value="7" selected>7 days</option>
+      <option value="14">14 days</option>
+      <option value="30">30 days</option>
+    </select>
+  </label>
+  <button onclick="loadData()" title="Refresh">↻</button>
+  <span class="zoom-controls">
+    <span style="color:#e2e8f0; margin: 0 2px; user-select:none;">|</span>
+    <button onclick="adjustZoom(-0.1)" title="Zoom out" style="font-size:17px; font-weight:600;">−</button>
+    <span id="zoom-label" style="font-size:11px; color:#94a3b8; min-width:32px; text-align:center;">100%</span>
+    <button onclick="adjustZoom(+0.1)" title="Zoom in"  style="font-size:17px; font-weight:600;">+</button>
+  </span>
+</div>
+
+<div id="staleness-banner"></div>
+<div id="tooltip"></div>
+<div id="error-msg"></div>
+<div id="loading">Loading data…</div>
+
+<div class="table-wrapper" id="table-wrapper" style="display:none">
+  <table id="dashboard-table">
+    <thead id="thead"></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="mobile-view" id="mobile-view">
+  <div class="mobile-nav">
+    <button id="prev-day" title="Older day">‹</button>
+    <div class="mobile-date" id="mobile-date"></div>
+    <button id="next-day" title="Newer day">›</button>
+  </div>
+  <div id="mobile-cards"></div>
+</div>
+
+<footer></footer>
+
+<script>
+"use strict";
+
+// ─── Color thresholds (green ≤ gMax, blue ≤ bMax, orange ≤ oMax, otherwise red) ──
+function tc(v, gMax, bMax, oMax) {
+  if (v === null || v === undefined) return "cell-null";
+  if (v <= gMax) return "cell-green";
+  if (v <= bMax) return "cell-blue";
+  if (v <= oMax) return "cell-orange";
+  return "cell-red";
+}
+
+// ─── KPI definitions ──────────────────────────────────────────────────────
+// info: true → italic row without a background color
+//
+// The KPI keys and thresholds below are example placeholders. To map them to
+// your own reports, see docs/how-to/customize-kpi-mapping.md.
+const KPI_GROUPS = [
+  {
+    label: "Group A — Input",
+    rows: [
+      { key: "metric_a1", label: "A1 » Items received on the last workday",  fmt: "int", colorFn: (d) => tc(d.metric_a1, 1725, 1980, 2561) },
+      { key: "metric_a2", label: "A2 » Items received in the last 3 workdays", fmt: "int", colorFn: (d) => tc(d.metric_a2, 5477, 5698, 7212),
+        tooltipFn: (d) => {
+          if (!d.metric_a2) return null;
+          const avg = Math.round(d.metric_a2 / 3).toLocaleString("en-US");
+          return `Ø ${avg} / day`;
+        }
+      },
+    ]
+  },
+  {
+    label: "Group B — Processing stage 1",
+    rows: [
+      { key: "metric_b1", label: "B1 » Backlog for the next 3 workdays", fmt: "int", colorFn: (d) => tc(d.metric_b1,   27,  114,  267) },
+      { key: "metric_b2", label: "B2 » Backlog for the next 6 workdays", fmt: "int", colorFn: (d) => tc(d.metric_b2, 1509, 2227, 3242) },
+      { key: "metric_b3", label: "B3 » Total backlog",                   fmt: "int", colorFn: (d) => tc(d.metric_b3, 5387, 6648, 8040),
+        tooltipFn: (d) => {
+          if (!d.metric_b3 || !d.metric_c4) return null;
+          const pct = (d.metric_b3 / d.metric_c4 * 100).toFixed(1);
+          return `${pct} % still pending\nB3 ${d.metric_b3.toLocaleString("en-US")} / C4 ${d.metric_c4.toLocaleString("en-US")}`;
+        }
+      },
+    ]
+  },
+  {
+    label: "Group C — Processing stage 2",
+    rows: [
+      { key: "metric_c1", label: "C1 » Due today",                       fmt: "int", colorFn: (d) => tc(d.metric_c1,    0,   19,   99) },
+      { key: "metric_c2", label: "C2 » Due in the next 3 workdays",      fmt: "int", colorFn: (d) => tc(d.metric_c2, 1168, 1797, 2593),
+        tooltipFn: (d) => {
+          if (!d.metric_c2) return null;
+          const avg = Math.round(d.metric_c2 / 3).toLocaleString("en-US");
+          return `Ø ${avg} / day (3 workdays)`;
+        }
+      },
+      { key: "metric_c3", label: "C3 » Due in the next 6 workdays",      fmt: "int", colorFn: (d) => tc(d.metric_c3, 4948, 6062, 7165),
+        tooltipFn: (d) => {
+          if (!d.metric_c3) return null;
+          const avg = Math.round(d.metric_c3 / 6).toLocaleString("en-US");
+          return `Ø ${avg} / day (6 workdays)`;
+        }
+      },
+      { key: "metric_c4", label: "C4 » Total pending",                   fmt: "int", colorFn: (d) => tc(d.metric_c4, 9436, 10757, 12140) },
+      { key: "metric_d1", label: "Gross monetary value (estimate)",      fmt: "eur", info: true,
+        tooltipFn: (d) => {
+          if (!d.metric_d1 || !d.metric_c4) return null;
+          const avg = (d.metric_d1 / d.metric_c4).toLocaleString("en-US", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+          return `Ø ${avg} per item`;
+        }
+      },
+      { key: "metric_e1", label: "Workdays until month-end deadline",    fmt: "int", info: true },
+      { key: "metric_e2", label: "Items expiring this month",            fmt: "int", info: true },
+      { key: "metric_e3", label: "E3 » … of which still without billing", fmt: "int",
+        tooltipFn: (d) => {
+          if (d.metric_e3 === null || d.metric_e3 === undefined || !d.metric_e2) return null;
+          const pct = (d.metric_e3 / d.metric_e2 * 100).toFixed(1);
+          return `${pct} % of expiring items unbilled`;
+        },
+        colorFn: (day) => {
+          const e3 = day.metric_e3;
+          const e1 = day.metric_e1;
+          if (e3 === null || e3 === undefined || e1 === null || e1 === undefined) return "cell-null";
+          if (e3 >= 1 && e1 <= 4) return "cell-red";
+          if (e3 >= 1 && e1 <= 6) return "cell-orange";
+          if (e3 >= 1 && e1 <= 8) return "cell-blue";
+          return "cell-green";
+        }
+      },
+    ]
+  },
+  {
+    label: "Group D — Output",
+    rows: [
+      { key: "metric_d2", label: "D2 » Net amount of pending billing", fmt: "eur", colorFn: (d) => tc(d.metric_d2, 1767180, 3017207, 4080164),
+        tooltipFn: (d) => {
+          if (!d.metric_d2 || !d.metric_d3) return null;
+          const avg = (d.metric_d2 / d.metric_d3).toLocaleString("en-US", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+          return `Ø ${avg} per item`;
+        }
+      },
+      { key: "metric_d3", label: "D3 » Number of pending billings",    fmt: "int", colorFn: (d) => tc(d.metric_d3, 1577,    2423,    3204) },
+    ]
+  },
+];
+
+// ─── Locale / currency configuration ──────────────────────────────────────
+// Override via the DASHBOARD_LOCALE / DASHBOARD_CURRENCY env vars and inject
+// them at template render time if you need a different locale.
+const LOCALE   = "en-US";
+const CURRENCY = "EUR";
+
+// ─── Formatting ────────────────────────────────────────────────────────────
+function formatValue(value, fmt) {
+  if (value === null || value === undefined || value === "") {
+    return { text: "–", cls: "cell-null" };
+  }
+  switch (fmt) {
+    case "int":
+      return { text: Number(value).toLocaleString(LOCALE), cls: "cell-blue" };
+    case "eur":
+      return {
+        text: Number(value).toLocaleString(LOCALE, {
+          style: "currency", currency: CURRENCY, maximumFractionDigits: 0
+        }),
+        cls: "cell-blue"
+      };
+    case "text":
+      return { text: String(value), cls: "" };
+    case "err":
+      return value
+        ? { text: String(value), cls: "cell-error" }
+        : { text: "–", cls: "cell-null" };
+    default:
+      return { text: String(value), cls: "" };
+  }
+}
+
+// ─── Date formatting (ISO → locale short form) ────────────────────────────
+function formatDate(iso) {
+  if (!iso) return iso;
+  const d = new Date(iso + "T12:00:00");
+  const day  = d.toLocaleDateString(LOCALE, { weekday: "short" });
+  const date = d.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit" });
+  return `${day} ${date}`;
+}
+
+function isoWeek(iso) {
+  const d = new Date(iso + "T12:00:00");
+  const thu = new Date(d);
+  thu.setDate(d.getDate() + (4 - (d.getDay() || 7)));
+  const yearStart = new Date(thu.getFullYear(), 0, 1);
+  return Math.ceil(((thu - yearStart) / 86400000 + 1) / 7);
+}
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ─── Render ────────────────────────────────────────────────────────────────
+function renderTable(data) {
+  const thead = document.getElementById("thead");
+  const tbody = document.getElementById("tbody");
+  thead.innerHTML = "";
+  tbody.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    document.getElementById("loading").textContent = "No data available.";
+    document.getElementById("loading").style.display = "flex";
+    document.getElementById("table-wrapper").style.display = "none";
+    return;
+  }
+
+  const today = todayISO();
+
+  // ── KW-Gruppenzeile (colspan pro Woche) ──
+  const kwRow = document.createElement("tr");
+  const kwLabelTh = document.createElement("th");
+  kwLabelTh.textContent = "";
+  kwRow.appendChild(kwLabelTh);
+
+  let currentKw = null;
+  let kwTh = null;
+  data.forEach(day => {
+    const kw = isoWeek(day.report_date);
+    if (kw !== currentKw) {
+      if (kwTh) kwRow.appendChild(kwTh);
+      currentKw = kw;
+      kwTh = document.createElement("th");
+      kwTh.classList.add("kw-header");
+      kwTh.colSpan = 1;
+      kwTh.textContent = `W ${kw}`;
+    } else {
+      kwTh.colSpan += 1;
+    }
+  });
+  if (kwTh) kwRow.appendChild(kwTh);
+  thead.appendChild(kwRow);
+
+  // ── Datums-Header-Zeile ──
+  const headerRow = document.createElement("tr");
+  const labelTh = document.createElement("th");
+  labelTh.textContent = "KPI";
+  headerRow.appendChild(labelTh);
+
+  data.forEach(day => {
+    const th = document.createElement("th");
+    th.classList.add("date-header");
+    if (day.report_date === today) th.classList.add("today");
+    th.textContent = formatDate(day.report_date);
+    th.title = day.report_date;
+    headerRow.appendChild(th);
+  });
+  thead.appendChild(headerRow);
+
+  // ── Data rows ──
+  KPI_GROUPS.forEach(group => {
+    // Group header row
+    const gRow = document.createElement("tr");
+    gRow.classList.add("group-header");
+    const gTd = document.createElement("td");
+    gTd.textContent = group.label;
+    gRow.appendChild(gTd);
+    // Fill rest of group header row with empty cells
+    data.forEach(() => {
+      gRow.appendChild(document.createElement("td"));
+    });
+    tbody.appendChild(gRow);
+
+    // Data rows for this group
+    group.rows.forEach(kpi => {
+      const tr = document.createElement("tr");
+      tr.classList.add(kpi.info ? "info-row" : "data-row");
+
+      const labelTd = document.createElement("td");
+      const parts = kpi.label.split(' » ');
+      if (parts.length === 2) {
+        const prefix = document.createElement('span');
+        prefix.className = 'kpi-prefix';
+        prefix.textContent = parts[0];
+        labelTd.appendChild(prefix);
+        labelTd.appendChild(document.createTextNode(' '));
+        const desc = document.createElement('span');
+        desc.className = 'kpi-desc';
+        desc.textContent = parts[1];
+        labelTd.appendChild(desc);
+      } else {
+        labelTd.textContent = kpi.label;
+      }
+      tr.appendChild(labelTd);
+
+      data.forEach(day => {
+        const td = document.createElement("td");
+        if (day.report_date === today) td.classList.add("today-col");
+        const { text, cls } = formatValue(day[kpi.key], kpi.fmt);
+        td.textContent = text;
+        if (!kpi.info) {
+          const colorCls = kpi.colorFn ? kpi.colorFn(day) : cls;
+          if (colorCls) td.classList.add(colorCls);
+        }
+        if (kpi.tooltipFn) {
+          const tip = kpi.tooltipFn(day);
+          if (tip) td.dataset.tooltip = tip;
+        }
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+  });
+
+  document.getElementById("loading").style.display = "none";
+  document.getElementById("table-wrapper").style.display = "block";
+}
+
+// ─── Load data ─────────────────────────────────────────────────────────────
+async function loadData() {
+  const limit = document.getElementById("limit-select").value;
+  document.getElementById("loading").style.display = "flex";
+  document.getElementById("loading").textContent = "Loading data…";
+  document.getElementById("table-wrapper").style.display = "none";
+  document.getElementById("error-msg").style.display = "none";
+
+  try {
+    const res = await fetch(`/api/metrics?limit=${limit}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    const data = await res.json();
+    renderTable(data);
+    mobileData = data;
+    mobileDayIndex = 0;
+    renderMobileView(data, 0);
+
+    const fmtShort = iso => {
+      if (!iso) return "–";
+      const d = new Date(iso + "T12:00:00");
+      return d.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit" });
+    };
+    const newest = data[0]?.report_date ?? "–";
+    const oldest = data[data.length - 1]?.report_date ?? "–";
+    document.getElementById("status").innerHTML =
+      `${fmtShort(oldest)} – ${fmtShort(newest)}`;
+
+    // Check the pipeline status and show a banner if data is incomplete.
+    try {
+      const psRes = await fetch("/api/pipeline/status");
+      if (psRes.ok) {
+        const ps = await psRes.json();
+        const banner = document.getElementById("staleness-banner");
+        if (!ps.is_workday) {
+          banner.style.display = "none";
+        } else if (ps.data_status === "missing") {
+          banner.textContent = "Today's data is completely missing. Check the pipeline status.";
+          banner.className = "error";
+          banner.style.display = "block";
+        } else if (ps.data_status === "incomplete") {
+          banner.textContent = `Today's data is incomplete (${ps.missing_fields.length} fields missing). An automatic retry may still be running.`;
+          banner.className = "";
+          banner.style.display = "block";
+        } else {
+          banner.style.display = "none";
+        }
+      }
+    } catch (_) {
+      // Status endpoint not reachable — banner stays hidden.
+    }
+  } catch (err) {
+    document.getElementById("loading").style.display = "none";
+    const errDiv = document.getElementById("error-msg");
+    errDiv.textContent = `Loading failed: ${err.message}`;
+    errDiv.style.display = "block";
+    document.getElementById("status").textContent = "Error";
+  }
+}
+
+// ─── Custom Tooltip ────────────────────────────────────────────────────────
+const tooltip = document.getElementById("tooltip");
+
+document.addEventListener("mousemove", (e) => {
+  const target = e.target.closest("[data-tooltip]");
+  if (!target) {
+    tooltip.style.display = "none";
+    return;
+  }
+  tooltip.textContent = target.dataset.tooltip;
+  tooltip.style.display = "block";
+
+  const gap = 12;
+  const tw = tooltip.offsetWidth;
+  const th = tooltip.offsetHeight;
+  let x = e.clientX - tw / 2;
+  let y = e.clientY - th - gap;
+
+  // Keep tooltip inside the viewport
+  x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
+  if (y < 8) y = e.clientY + gap;
+
+  tooltip.style.left = x + "px";
+  tooltip.style.top  = y + "px";
+});
+
+document.addEventListener("mouseleave", () => { tooltip.style.display = "none"; }, true);
+
+// ─── Mobile State ──────────────────────────────────────────────────────────
+let mobileData = [];
+let mobileDayIndex = 0;
+
+// ─── Mobile: Label-HTML erzeugen ───────────────────────────────────────────
+function buildMobileLabel(text) {
+  const el = document.createElement("div");
+  el.className = "mobile-kpi-label";
+  const parts = text.split(" » ");
+  if (parts.length === 2) {
+    const prefix = document.createElement("span");
+    prefix.className = "kpi-prefix";
+    prefix.textContent = parts[0];
+    el.appendChild(prefix);
+    el.appendChild(document.createTextNode(" "));
+    const desc = document.createElement("span");
+    desc.className = "kpi-desc";
+    desc.textContent = parts[1];
+    el.appendChild(desc);
+  } else {
+    el.textContent = text;
+  }
+  return el;
+}
+
+// ─── Mobile Render ─────────────────────────────────────────────────────────
+function renderMobileView(data, dayIndex) {
+  const dateEl  = document.getElementById("mobile-date");
+  const cardsEl = document.getElementById("mobile-cards");
+  const prevBtn = document.getElementById("prev-day");
+  const nextBtn = document.getElementById("next-day");
+
+  if (!data || data.length === 0) return;
+
+  const day = data[dayIndex];
+
+  // Show the date in locale short form.
+  const iso  = day.report_date;
+  const d    = new Date(iso + "T12:00:00");
+  const weekday = d.toLocaleDateString(LOCALE, { weekday: "short" });
+  const date    = d.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
+  dateEl.textContent = `${weekday} ${date}`;
+
+  // Navigation (index 0 = newest, higher = older)
+  prevBtn.disabled = dayIndex >= data.length - 1;
+  nextBtn.disabled = dayIndex <= 0;
+
+  cardsEl.innerHTML = "";
+
+  KPI_GROUPS.forEach(group => {
+    const header = document.createElement("div");
+    header.className = "mobile-group-header";
+    header.textContent = group.label;
+    cardsEl.appendChild(header);
+
+    group.rows.forEach(kpi => {
+      const { text } = formatValue(day[kpi.key], kpi.fmt);
+
+      if (kpi.info) {
+        const row = document.createElement("div");
+        row.className = "mobile-info-row";
+        row.appendChild(buildMobileLabel(kpi.label));
+        const val = document.createElement("div");
+        val.className = "mobile-kpi-value";
+        val.textContent = text;
+        row.appendChild(val);
+        cardsEl.appendChild(row);
+      } else {
+        const row = document.createElement("div");
+        row.className = "mobile-kpi-row";
+
+        const colorCls = kpi.colorFn ? kpi.colorFn(day) : "cell-null";
+        const bar = document.createElement("div");
+        bar.className = "mobile-color-bar " + colorCls;
+        row.appendChild(bar);
+
+        const inner = document.createElement("div");
+        inner.className = "mobile-kpi-inner";
+        inner.appendChild(buildMobileLabel(kpi.label));
+        const val = document.createElement("div");
+        val.className = "mobile-kpi-value " + colorCls;
+        val.textContent = text;
+        inner.appendChild(val);
+        row.appendChild(inner);
+
+        cardsEl.appendChild(row);
+      }
+    });
+  });
+}
+
+// ─── Mobile Navigation ─────────────────────────────────────────────────────
+document.getElementById("prev-day").addEventListener("click", () => {
+  if (mobileDayIndex < mobileData.length - 1) {
+    mobileDayIndex++;
+    renderMobileView(mobileData, mobileDayIndex);
+  }
+});
+document.getElementById("next-day").addEventListener("click", () => {
+  if (mobileDayIndex > 0) {
+    mobileDayIndex--;
+    renderMobileView(mobileData, mobileDayIndex);
+  }
+});
+
+// ─── Touch-Swipe ───────────────────────────────────────────────────────────
+let touchStartX = 0;
+const mobileViewEl = document.getElementById("mobile-view");
+mobileViewEl.addEventListener("touchstart", (e) => {
+  touchStartX = e.touches[0].clientX;
+}, { passive: true });
+mobileViewEl.addEventListener("touchend", (e) => {
+  const delta = e.changedTouches[0].clientX - touchStartX;
+  if (delta > 50 && mobileDayIndex < mobileData.length - 1) {
+    mobileDayIndex++;
+    renderMobileView(mobileData, mobileDayIndex);
+  } else if (delta < -50 && mobileDayIndex > 0) {
+    mobileDayIndex--;
+    renderMobileView(mobileData, mobileDayIndex);
+  }
+}, { passive: true });
+
+// ─── Zoom ──────────────────────────────────────────────────────────────────
+let zoomLevel = parseFloat(localStorage.getItem("dashboard_zoom") || "1.0");
+
+function applyZoom() {
+  document.getElementById("table-wrapper").style.zoom = zoomLevel;
+  document.getElementById("zoom-label").textContent = Math.round(zoomLevel * 100) + "%";
+}
+
+function adjustZoom(delta) {
+  zoomLevel = Math.min(2.0, Math.max(0.5, Math.round((zoomLevel + delta) * 10) / 10));
+  localStorage.setItem("dashboard_zoom", zoomLevel);
+  applyZoom();
+}
+
+// ─── Init ──────────────────────────────────────────────────────────────────
+document.getElementById("limit-select").addEventListener("change", loadData);
+applyZoom();
+loadData();
+
+// ─── Service Worker ────────────────────────────────────────────────────────
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/static/sw.js");
+}
+
+</script>
+</body>
+</html>

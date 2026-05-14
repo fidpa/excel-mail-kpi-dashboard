@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ruff
+        run: pip install ruff==0.6.9
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format (check only)
+        run: ruff format --check .
+
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov httpx
+      - name: Run tests
+        env:
+          # Provide dummy auth so src/app.py does not fail on import.
+          DASHBOARD_PASSWORD_HASH: $2b$12$abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz1234567
+          DASHBOARD_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: pytest -v --cov=src --cov=scripts --cov-report=term-missing

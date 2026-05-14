@@ -1,0 +1,23 @@
+[Unit]
+Description=excel-mail-kpi-dashboard — nightly pipeline (backup + extract)
+After=network-online.target dashboard.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@SERVICE_USER@
+WorkingDirectory=@REPO_DIR@
+EnvironmentFile=@REPO_DIR@/.env
+ExecStart=@REPO_DIR@/venv/bin/python -m scripts.pipeline
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=2h
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@REPO_DIR@/db @REPO_DIR@/logs @REPO_DIR@/mails /tmp
+
+[Install]
+WantedBy=multi-user.target

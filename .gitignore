@@ -1,0 +1,128 @@
+# ──────────────────────────────────────────────────────────────────────────
+# Secrets & configuration
+# ──────────────────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.secret
+*.secrets
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ──────────────────────────────────────────────────────────────────────────
+# Python
+# ──────────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
+.installed.cfg
+develop-eggs/
+.python-version
+
+# Virtual environments
+venv/
+.venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Build artifacts
+build/
+dist/
+downloads/
+sdist/
+wheels/
+*.whl
+*.tar.gz
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Linters, formatters, type checkers
+.ruff_cache/
+.mypy_cache/
+.pyre/
+.pytype/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.cache/
+
+# ──────────────────────────────────────────────────────────────────────────
+# Runtime state (DB, mails, logs) — keep dirs but ignore contents
+# ──────────────────────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+db/*
+mails/*
+logs/*
+!db/.gitkeep
+!mails/.gitkeep
+!logs/.gitkeep
+
+# Process state
+*.log
+*.pid
+*.lock
+
+# ──────────────────────────────────────────────────────────────────────────
+# Editor / IDE
+# ──────────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.history/
+.fleet/
+*.swp
+*.swo
+*.swn
+*~
+*.bak
+*.orig
+*.rej
+
+# OS
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ──────────────────────────────────────────────────────────────────────────
+# Node (only relevant if you add a JS build step later)
+# ──────────────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ──────────────────────────────────────────────────────────────────────────
+# Project-private notes — NEVER commit these to a public repo
+# ──────────────────────────────────────────────────────────────────────────
+CLAUDE.md
+TODO.md
+NOTES.md
+SCRATCH.md
+LINKEDIN_POST.md
+REDDIT_POST.md
+TWITTER_POST.md
+*_DRAFT.md
+*_PRIVATE.md
+*.local
+*.private
