@@ -41,7 +41,7 @@ colorFn: (day) => {
 
 In plain English: as the deadline approaches (`metric_e1` workdays remaining decreases) the same number of unbilled items (`metric_e3`) becomes progressively more alarming. The threshold isn't a single number — it's a 2D ramp.
 
-This pattern (combining two fields into one colour decision) is the canonical way to express *time-pressure* metrics where "is this OK?" depends on both the number and how much runway is left.
+This pattern (combining two fields into one colour decision) is the canonical way to express _time-pressure_ metrics where "is this OK?" depends on both the number and how much runway is left.
 
 ## Picking thresholds for your data
 

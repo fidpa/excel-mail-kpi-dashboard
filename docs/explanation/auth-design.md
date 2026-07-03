@@ -51,7 +51,7 @@ _login_attempts: dict[str, list[float]] = defaultdict(list)
 This is intentionally not in Redis. Trade-offs:
 
 - **Single-process.** A multi-worker uvicorn deployment has independent counters per worker. With `--workers 1` (the default in `dashboard.service`), this is fine.
-- **Resets on restart.** A restart clears the counter; an attacker could theoretically force a restart to bypass it. But: the attacker would need to brute-force the password to *trigger* a restart, and the password is bcrypt(work factor 12). The math doesn't work for an attacker.
+- **Resets on restart.** A restart clears the counter; an attacker could theoretically force a restart to bypass it. But: the attacker would need to brute-force the password to _trigger_ a restart, and the password is bcrypt(work factor 12). The math doesn't work for an attacker.
 
 ## TOTP
 

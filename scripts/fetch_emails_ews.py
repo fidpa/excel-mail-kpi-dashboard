@@ -728,6 +728,10 @@ def backup_folder_ews(
 
     backed_up = 0
     skipped = 0
+    # Item-level errors (metadata or MIME download). If any occur, sync_state
+    # must NOT advance — otherwise the failed email falls behind the
+    # datetime_received filter and is never retried on incremental runs.
+    item_errors = 0
 
     logger.info(f"\nBacking up folder: {folder_name}")
 
@@ -855,6 +859,7 @@ def backup_folder_ews(
 
             except Exception as e:
                 logger.warning(f"Failed to process email metadata: {e}")
+                item_errors += 1
 
         # Stage 3: Batch-load MIME for new items only
         # This avoids downloading full email bodies for 4,681 emails when only 1 is new
@@ -911,14 +916,25 @@ def backup_folder_ews(
 
                 except Exception as e:
                     logger.warning(f"Failed to backup email: {e}")
+                    item_errors += 1
 
         # PHASE 1: Update sync state for next incremental backup
         # CRITICAL: Use backup START time, not END time, to avoid missing emails
-        update_sync_state(
-            folder_name,
-            last_sync_timestamp=backup_start_time.isoformat(),
-            last_sync_method='datetime_received' if sync_state_record else 'full_scan'
-        )
+        # CRITICAL: Only advance sync_state if ALL items succeeded. Otherwise
+        # the old timestamp is kept, so the next incremental run rescans the
+        # window and retries failed emails (successful ones are deduplicated
+        # via Message-ID).
+        if item_errors == 0:
+            update_sync_state(
+                folder_name,
+                last_sync_timestamp=backup_start_time.isoformat(),
+                last_sync_method='datetime_received' if sync_state_record else 'full_scan'
+            )
+        else:
+            logger.warning(
+                f"{folder_name}: {item_errors} item error(s) - sync_state not "
+                f"advanced, failed emails will be retried on next run"
+            )
 
         # PHASE 0: Enhanced logging for performance measurement
         processed = backed_up + skipped

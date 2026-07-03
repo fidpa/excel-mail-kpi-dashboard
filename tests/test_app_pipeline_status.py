@@ -7,7 +7,7 @@ DB_PATH is patched onto the temporary fixture DB.
 
 import sqlite3
 import sys
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -214,3 +214,61 @@ class TestGetPipelineStatus:
         data = response.json()
         assert "today" in data
         assert data["today"] == date.today().isoformat()
+
+    def test_pipeline_stale_true_when_no_run(self, client, monkeypatch):
+        monkeypatch.setattr(app_module, "_is_workday", lambda d: True)
+        test_client, _ = client
+        response = test_client.get("/api/pipeline/status")
+        data = response.json()
+        assert data["last_pipeline_run"] is None
+        assert data["pipeline_stale"] is True
+
+    def test_pipeline_stale_true_for_old_run(self, client, monkeypatch):
+        monkeypatch.setattr(app_module, "_is_workday", lambda d: True)
+        test_client, db_path = client
+        today = date.today().isoformat()
+        _insert_complete_metrics(db_path, today)
+        _insert_pipeline_status_row(db_path, today)  # timestamp fixed in 2026-04
+
+        response = test_client.get("/api/pipeline/status")
+        assert response.json()["pipeline_stale"] is True
+
+    def test_pipeline_stale_false_for_recent_run(self, client, monkeypatch):
+        monkeypatch.setattr(app_module, "_is_workday", lambda d: True)
+        test_client, db_path = client
+        today = date.today().isoformat()
+        _insert_complete_metrics(db_path, today)
+        recent = datetime.utcnow().isoformat()
+        conn = sqlite3.connect(str(db_path))
+        conn.execute(
+            """
+            INSERT INTO pipeline_status
+                (run_date, run_timestamp, status, primary_ok, secondary_ok, retries_used)
+            VALUES (?, ?, 'ok', 1, 1, 0)
+            """,
+            (today, recent),
+        )
+        conn.commit()
+        conn.close()
+
+        response = test_client.get("/api/pipeline/status")
+        assert response.json()["pipeline_stale"] is False
+
+
+class TestIsPipelineStale:
+    def test_none_is_stale(self):
+        assert app_module._is_pipeline_stale(None) is True
+
+    def test_missing_timestamp_is_stale(self):
+        assert app_module._is_pipeline_stale({"status": "ok"}) is True
+
+    def test_unparseable_timestamp_is_stale(self):
+        assert app_module._is_pipeline_stale({"run_timestamp": "not-a-date"}) is True
+
+    def test_recent_timestamp_not_stale(self):
+        ts = datetime.utcnow().isoformat()
+        assert app_module._is_pipeline_stale({"run_timestamp": ts}) is False
+
+    def test_old_timestamp_is_stale(self):
+        ts = (datetime.utcnow() - timedelta(hours=30)).isoformat()
+        assert app_module._is_pipeline_stale({"run_timestamp": ts}) is True

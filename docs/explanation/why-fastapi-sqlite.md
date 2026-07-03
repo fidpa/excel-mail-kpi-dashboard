@@ -14,7 +14,7 @@ Once you state it that small, most of the off-the-shelf options become wildly di
 - **Excel-attachment ingest.** Neither has a native "watch this mailbox" data source. You end up writing a Power Automate flow that drops the attachment in SharePoint, then a Power BI dataflow that picks it up, then refreshing on a schedule. Three moving parts, all in someone else's cloud, for what `xlrd.open_workbook(file_contents=bytes)` does in two lines.
 - **Iteration cost.** Adding a new KPI in Power BI means opening Power BI Desktop, navigating menus, republishing, refreshing. In this codebase it's three small edits to `extract_metrics.py`, `app.py`, and `index.html`.
 
-The tradeoff: Power BI is much better when you have *many* dashboards, *many* viewers, drill-down paths, and self-service ad-hoc reporting. This project doesn't aspire to any of those.
+The tradeoff: Power BI is much better when you have _many_ dashboards, _many_ viewers, drill-down paths, and self-service ad-hoc reporting. This project doesn't aspire to any of those.
 
 ## Why not Grafana
 

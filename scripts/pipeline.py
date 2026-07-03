@@ -87,9 +87,13 @@ def setup_logging() -> logging.Logger:
         file_handler = RotatingFileHandler(LOG_PATH, maxBytes=1_000_000, backupCount=3)
         file_handler.setFormatter(formatter)
         logger.addHandler(file_handler)
-        console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
+        # Console handler only for interactive (TTY) invocation: under cron,
+        # ">> pipeline.log" already redirects stdout into the same file as the
+        # RotatingFileHandler — otherwise every line would appear twice.
+        if sys.stdout.isatty():
+            console_handler = logging.StreamHandler(sys.stdout)
+            console_handler.setFormatter(formatter)
+            logger.addHandler(console_handler)
     return logger
 
 
@@ -348,9 +352,16 @@ def run_nightly(dry_run: bool = False, no_retry: bool = False) -> None:
             return
 
     if not dry_run:
+        if status["complete"]:
+            final_status = "ok"
+        elif is_workday:
+            final_status = "incomplete"
+        else:
+            # Weekend/holiday: missing mails are expected, not a failure state
+            final_status = "not_workday"
         update_pipeline_status(
             run_date=today,
-            status="ok" if status["complete"] else "incomplete",
+            status=final_status,
             primary_ok=status["primary_ok"],
             secondary_ok=status["secondary_ok"],
             retries_used=retries_used,
@@ -407,6 +418,22 @@ def run_repair(dry_run: bool = False) -> None:
                 "%s: repair failed, still missing: %s",
                 day, status_after["missing"],
             )
+            if not dry_run:
+                update_pipeline_status(
+                    run_date=day,
+                    status="incomplete",
+                    primary_ok=status_after["primary_ok"],
+                    secondary_ok=status_after["secondary_ok"],
+                    missing_fields=status_after["missing"],
+                )
+                # Only alert for today: the repair run is the last chance before
+                # the workday starts; older days were already reported by their
+                # own nightly run.
+                if day == _date_cls.today().isoformat():
+                    send_notification(
+                        f"Repair run {day}: data still incomplete. "
+                        f"Missing fields: {', '.join(status_after['missing'])}"
+                    )
 
     logger.info("Repair run finished.")
 
@@ -459,13 +486,33 @@ def main() -> None:
     if args.dry_run:
         logger.info("*** DRY-RUN mode — no DB writes ***")
 
-    _ensure_pipeline_status_table()
-
     with PipelineLock():
-        if args.repair:
-            run_repair(dry_run=args.dry_run)
-        else:
-            run_nightly(dry_run=args.dry_run, no_retry=args.no_retry)
+        try:
+            _ensure_pipeline_status_table()
+            if args.repair:
+                run_repair(dry_run=args.dry_run)
+            else:
+                run_nightly(dry_run=args.dry_run, no_retry=args.no_retry)
+        except Exception as e:
+            # Last line of defence: make a crash visible (status + alert)
+            # instead of dying silently in the cron log.
+            logger.exception("Pipeline crash: %s", e)
+            if not args.dry_run:
+                try:
+                    update_pipeline_status(
+                        run_date=_date_cls.today().isoformat(),
+                        status="error",
+                        primary_ok=False,
+                        secondary_ok=False,
+                        error_message=f"{type(e).__name__}: {e}",
+                    )
+                except Exception:
+                    logger.exception("Failed to write pipeline_status after crash")
+                send_notification(
+                    f"Pipeline crash {_date_cls.today().isoformat()}: "
+                    f"{type(e).__name__}: {e}"
+                )
+            sys.exit(1)
 
 
 if __name__ == "__main__":

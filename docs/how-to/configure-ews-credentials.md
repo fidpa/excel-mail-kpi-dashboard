@@ -4,7 +4,7 @@ The mail backup uses [exchangelib](https://github.com/ecederstrand/exchangelib) 
 
 ## Microsoft 365
 
-1. **Create an app password** (you need this even if SSO is enabled). In the M365 user portal: *My Account → Security → App passwords → Create*.
+1. **Create an app password** (you need this even if SSO is enabled). In the M365 user portal: _My Account → Security → App passwords → Create_.
 2. Fill in `.env`:
 
 ```ini

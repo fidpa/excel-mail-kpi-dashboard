@@ -19,7 +19,7 @@ import sqlite3
 import threading
 import time
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
@@ -485,6 +485,23 @@ def _is_workday(d: date) -> bool:
         return True
 
 
+# The nightly run fires daily; older than this many hours means at least one
+# full run was skipped (broken cron, venv, or server).
+PIPELINE_STALE_HOURS = int(os.getenv("PIPELINE_STALE_HOURS", "26"))
+
+
+def _is_pipeline_stale(last_run: dict | None) -> bool:
+    """True if the last pipeline run is missing or older than PIPELINE_STALE_HOURS."""
+    if not last_run or not last_run.get("run_timestamp"):
+        return True
+    try:
+        last_ts = datetime.fromisoformat(last_run["run_timestamp"])
+    except ValueError:
+        return True
+    # run_timestamp is written as naive UTC (datetime.utcnow) by the pipeline.
+    return datetime.utcnow() - last_ts > timedelta(hours=PIPELINE_STALE_HOURS)
+
+
 @app.get("/api/pipeline/status")
 async def get_pipeline_status():
     """Pipeline status: data completeness for today + last pipeline run."""
@@ -531,6 +548,7 @@ async def get_pipeline_status():
         "data_status": data_status,
         "missing_fields": missing,
         "last_pipeline_run": last_run,
+        "pipeline_stale": _is_pipeline_stale(last_run),
     }
 
 

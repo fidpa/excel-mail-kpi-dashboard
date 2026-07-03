@@ -412,6 +412,25 @@ class TestRunNightly:
 
         mock_retry.assert_not_called()
 
+    def test_weekend_incomplete_recorded_as_not_workday(self, dashboard_db, monkeypatch):
+        monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
+
+        with patch("scripts.pipeline.run_backup"), \
+             patch("scripts.pipeline.run_extract"), \
+             patch("scripts.pipeline.check_completeness") as mock_check, \
+             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
+             patch("scripts.pipeline.retry_loop"), \
+             patch("scripts.pipeline._is_workday", return_value=False):
+
+            mock_check.return_value = {
+                "complete": False, "primary_ok": False,
+                "secondary_ok": False, "missing": ["metric_a1"],
+            }
+
+            pipeline.run_nightly()
+
+        assert mock_update.call_args.kwargs.get("status") == "not_workday"
+
     def test_sends_notification_when_still_incomplete_after_retries(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
@@ -546,3 +565,76 @@ class TestRunRepair:
         kwargs = mock_update.call_args.kwargs
         assert kwargs.get("status") == "ok"
         assert kwargs.get("run_date") == "2026-04-09"
+
+    def test_failed_repair_of_today_alerts(self, dashboard_db, monkeypatch):
+        monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
+        today = date.today().isoformat()
+        incomplete = {
+            "complete": False, "primary_ok": False,
+            "secondary_ok": True, "missing": ["metric_a1"],
+        }
+
+        with patch("scripts.pipeline._get_last_workdays", return_value=[today]), \
+             patch("scripts.pipeline.check_completeness", return_value=incomplete), \
+             patch("scripts.pipeline.run_backup"), \
+             patch("scripts.pipeline.run_extract"), \
+             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
+             patch("scripts.pipeline.send_notification") as mock_notify:
+
+            pipeline.run_repair()
+
+        assert mock_update.call_args.kwargs.get("status") == "incomplete"
+        mock_notify.assert_called_once()
+        assert "metric_a1" in mock_notify.call_args.args[0]
+
+    def test_failed_repair_of_older_day_does_not_alert(self, dashboard_db, monkeypatch):
+        monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
+        incomplete = {
+            "complete": False, "primary_ok": False,
+            "secondary_ok": True, "missing": ["metric_a1"],
+        }
+
+        with patch("scripts.pipeline._get_last_workdays", return_value=["2026-04-09"]), \
+             patch("scripts.pipeline.check_completeness", return_value=incomplete), \
+             patch("scripts.pipeline.run_backup"), \
+             patch("scripts.pipeline.run_extract"), \
+             patch("scripts.pipeline.update_pipeline_status"), \
+             patch("scripts.pipeline.send_notification") as mock_notify:
+
+            pipeline.run_repair()
+
+        mock_notify.assert_not_called()
+
+
+# ─── main (crash handling) ──────────────────────────────────────────────────
+class TestMain:
+    def test_crash_writes_error_status_and_alerts(self, monkeypatch):
+        monkeypatch.setattr(sys, "argv", ["pipeline.py"])
+
+        with patch("scripts.pipeline.PipelineLock"), \
+             patch("scripts.pipeline._ensure_pipeline_status_table"), \
+             patch("scripts.pipeline.run_nightly", side_effect=RuntimeError("boom")), \
+             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
+             patch("scripts.pipeline.send_notification") as mock_notify:
+
+            with pytest.raises(SystemExit) as exc:
+                pipeline.main()
+
+        assert exc.value.code == 1
+        assert mock_update.call_args.kwargs.get("status") == "error"
+        mock_notify.assert_called_once()
+
+    def test_dry_run_crash_does_not_write_status(self, monkeypatch):
+        monkeypatch.setattr(sys, "argv", ["pipeline.py", "--dry-run"])
+
+        with patch("scripts.pipeline.PipelineLock"), \
+             patch("scripts.pipeline._ensure_pipeline_status_table"), \
+             patch("scripts.pipeline.run_nightly", side_effect=RuntimeError("boom")), \
+             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
+             patch("scripts.pipeline.send_notification") as mock_notify:
+
+            with pytest.raises(SystemExit):
+                pipeline.main()
+
+        mock_update.assert_not_called()
+        mock_notify.assert_not_called()

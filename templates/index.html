@@ -802,7 +802,12 @@ async function loadData() {
       if (psRes.ok) {
         const ps = await psRes.json();
         const banner = document.getElementById("staleness-banner");
-        if (!ps.is_workday) {
+        if (ps.pipeline_stale) {
+          // Pipeline hasn't run for >26h — infrastructure problem, show even on weekends.
+          banner.textContent = "The automatic data import has not run for over 26 hours. Check the pipeline/server.";
+          banner.className = "error";
+          banner.style.display = "block";
+        } else if (!ps.is_workday) {
           banner.style.display = "none";
         } else if (ps.data_status === "missing") {
           banner.textContent = "Today's data is completely missing. Check the pipeline status.";
