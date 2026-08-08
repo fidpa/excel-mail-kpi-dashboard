@@ -26,7 +26,8 @@ import os
 import re
 import sqlite3
 import sys
-from datetime import date as _date_cls, timedelta
+from datetime import date as _date_cls
+from datetime import timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -34,6 +35,7 @@ import xlrd
 
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass
@@ -42,17 +44,17 @@ except ImportError:
 # Paths and configuration — all overridable via environment variables
 # ---------------------------------------------------------------------------
 SCRIPT_DIR = Path(__file__).parent
-MAILS_DIR  = Path(os.environ.get("MAILS_DIR", SCRIPT_DIR.parent / "mails"))
-DB_PATH    = Path(os.environ.get("DB_PATH",   SCRIPT_DIR.parent / "db" / "dashboard.db"))
-CSV_PATH   = Path(os.environ.get("CSV_PATH",  SCRIPT_DIR.parent / "db" / "datenbasis.csv"))
+MAILS_DIR = Path(os.environ.get("MAILS_DIR", SCRIPT_DIR.parent / "mails"))
+DB_PATH = Path(os.environ.get("DB_PATH", SCRIPT_DIR.parent / "db" / "dashboard.db"))
+CSV_PATH = Path(os.environ.get("CSV_PATH", SCRIPT_DIR.parent / "db" / "datenbasis.csv"))
 
 # Mail-filename patterns. Files are matched by substring (case-insensitive).
-MAIL_PATTERN_PRIMARY   = os.environ.get("MAIL_PATTERN_PRIMARY",   "Primary-Report")
+MAIL_PATTERN_PRIMARY = os.environ.get("MAIL_PATTERN_PRIMARY", "Primary-Report")
 MAIL_PATTERN_SECONDARY = os.environ.get("MAIL_PATTERN_SECONDARY", "Deadline-Report")
 
 # XLS sheet names used inside the primary-report attachment.
 XLS_SHEET_SUMMARY = os.environ.get("XLS_SHEET_SUMMARY", "Summary")
-XLS_SHEET_DAILY   = os.environ.get("XLS_SHEET_DAILY",   "DailyLog")
+XLS_SHEET_DAILY = os.environ.get("XLS_SHEET_DAILY", "DailyLog")
 
 # ---------------------------------------------------------------------------
 # Database schema
@@ -81,11 +83,21 @@ CREATE TABLE IF NOT EXISTS daily_metrics (
 
 COLUMNS = [
     "report_date",
-    "metric_a1", "metric_a2",
-    "metric_b1", "metric_b2", "metric_b3",
-    "metric_c1", "metric_c2", "metric_c3", "metric_c4",
-    "metric_d1", "metric_d2", "metric_d3",
-    "metric_e1", "metric_e2", "metric_e3",
+    "metric_a1",
+    "metric_a2",
+    "metric_b1",
+    "metric_b2",
+    "metric_b3",
+    "metric_c1",
+    "metric_c2",
+    "metric_c3",
+    "metric_c4",
+    "metric_d1",
+    "metric_d2",
+    "metric_d3",
+    "metric_e1",
+    "metric_e2",
+    "metric_e3",
     "import_errors",
 ]
 
@@ -104,9 +116,7 @@ def open_db(db_path: Path) -> sqlite3.Connection:
 
 
 def already_imported(conn: sqlite3.Connection, report_date: str) -> bool:
-    cur = conn.execute(
-        "SELECT 1 FROM daily_metrics WHERE report_date = ?", (report_date,)
-    )
+    cur = conn.execute("SELECT 1 FROM daily_metrics WHERE report_date = ?", (report_date,))
     return cur.fetchone() is not None
 
 
@@ -175,13 +185,13 @@ def find_all_pairs(mails_dir: Path) -> dict[str, dict[str, Path | None]]:
     midnight (``generated_at`` = day D) but the filename carries day D-1, the
     whole pair is re-keyed onto day D.
     """
-    primary_files   = find_email_files(mails_dir, MAIL_PATTERN_PRIMARY)
+    primary_files = find_email_files(mails_dir, MAIL_PATTERN_PRIMARY)
     secondary_files = find_email_files(mails_dir, MAIL_PATTERN_SECONDARY)
 
     all_dates = sorted(set(primary_files) | set(secondary_files))
     pairs: dict[str, dict[str, Path | None]] = {
         d: {
-            "primary":   primary_files.get(d),
+            "primary": primary_files.get(d),
             "secondary": secondary_files.get(d),
         }
         for d in all_dates
@@ -356,21 +366,11 @@ def extract_generated_at(wb: xlrd.Book) -> str | None:
 # Body-text regex patterns. The defaults are deliberately generic — adapt
 # them in your own deployment via env vars (see env-vars.md) or by editing
 # this file directly. Each pattern must contain exactly one capture group.
-REGEX_METRIC_B3 = os.environ.get(
-    "REGEX_METRIC_B3", r"(\d[\d.,]*)\s+items?\s+in\s+stage\s+B"
-)
-REGEX_METRIC_C4 = os.environ.get(
-    "REGEX_METRIC_C4", r"(\d[\d.,]*)\s+items?\s+in\s+stage\s+C"
-)
-REGEX_METRIC_E1 = os.environ.get(
-    "REGEX_METRIC_E1", r"within\s+(\d+)\s+workdays?"
-)
-REGEX_METRIC_E2 = os.environ.get(
-    "REGEX_METRIC_E2", r"(\d+)\s+items?\s+expire"
-)
-REGEX_METRIC_E3 = os.environ.get(
-    "REGEX_METRIC_E3", r"(\d+)\s+items?\s+without\s+billing"
-)
+REGEX_METRIC_B3 = os.environ.get("REGEX_METRIC_B3", r"(\d[\d.,]*)\s+items?\s+in\s+stage\s+B")
+REGEX_METRIC_C4 = os.environ.get("REGEX_METRIC_C4", r"(\d[\d.,]*)\s+items?\s+in\s+stage\s+C")
+REGEX_METRIC_E1 = os.environ.get("REGEX_METRIC_E1", r"within\s+(\d+)\s+workdays?")
+REGEX_METRIC_E2 = os.environ.get("REGEX_METRIC_E2", r"(\d+)\s+items?\s+expire")
+REGEX_METRIC_E3 = os.environ.get("REGEX_METRIC_E3", r"(\d+)\s+items?\s+without\s+billing")
 
 
 def parse_primary_email(path: Path) -> tuple[dict, list[str]]:
@@ -462,10 +462,18 @@ def parse_secondary_email(path: Path) -> tuple[dict, list[str]]:
 # CSV export
 # ---------------------------------------------------------------------------
 CSV_FIELDS = [
-    "metric_a1", "metric_a2",
-    "metric_b1", "metric_b2", "metric_b3",
-    "metric_c1", "metric_c2", "metric_c3", "metric_c4",
-    "metric_d1", "metric_d2", "metric_d3",
+    "metric_a1",
+    "metric_a2",
+    "metric_b1",
+    "metric_b2",
+    "metric_b3",
+    "metric_c1",
+    "metric_c2",
+    "metric_c3",
+    "metric_c4",
+    "metric_d1",
+    "metric_d2",
+    "metric_d3",
 ]
 
 
@@ -541,7 +549,8 @@ def import_day(
 
     verb = "INSERT OR REPLACE" if force else "INSERT"
     conn.execute(
-        f"{verb} INTO daily_metrics ({col_str}) VALUES ({placeholders})", values,
+        f"{verb} INTO daily_metrics ({col_str}) VALUES ({placeholders})",
+        values,
     )
     conn.commit()
     return metrics
@@ -551,14 +560,10 @@ def import_day(
 # Main
 # ---------------------------------------------------------------------------
 def main():
-    parser = argparse.ArgumentParser(
-        description="excel-mail-kpi-dashboard — metric extraction"
-    )
+    parser = argparse.ArgumentParser(description="excel-mail-kpi-dashboard — metric extraction")
     parser.add_argument("--dry-run", action="store_true", help="Do not write to DB")
     parser.add_argument("--date", help="Import a single day (YYYY-MM-DD)")
-    parser.add_argument(
-        "--force", action="store_true", help="Re-import days that already exist"
-    )
+    parser.add_argument("--force", action="store_true", help="Re-import days that already exist")
     args = parser.parse_args()
 
     if not MAILS_DIR.exists():
@@ -584,7 +589,7 @@ def main():
             skipped += 1
             continue
 
-        primary_path   = paths.get("primary")
+        primary_path = paths.get("primary")
         secondary_path = paths.get("secondary")
 
         status_parts = [

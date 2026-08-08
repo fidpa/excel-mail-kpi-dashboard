@@ -1,6 +1,6 @@
 [project]
 name = "excel-mail-kpi-dashboard"
-version = "0.2.0"
+version = "0.2.1"
 description = "Daily KPI dashboard fed by an email-delivered Excel pipeline (FastAPI + SQLite)."
 readme = "README.md"
 license = { text = "MIT" }

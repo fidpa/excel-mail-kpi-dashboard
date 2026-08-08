@@ -154,9 +154,7 @@ class TestUpdatePipelineStatus:
             retries_used=1,
         )
         conn = _connect(dashboard_db)
-        row = conn.execute(
-            "SELECT * FROM pipeline_status WHERE run_date = '2026-04-10'"
-        ).fetchone()
+        row = conn.execute("SELECT * FROM pipeline_status WHERE run_date = '2026-04-10'").fetchone()
         conn.close()
         assert row is not None
         assert row["status"] == "ok"
@@ -268,11 +266,12 @@ class TestRetryLoop:
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
         monkeypatch.setattr(pipeline, "RETRY_DELAY_MINUTES", 0)
 
-        with patch("scripts.pipeline.time") as mock_time, \
-             patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check:
-
+        with (
+            patch("scripts.pipeline.time") as mock_time,
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+        ):
             mock_time.sleep = MagicMock()
             mock_check.return_value = {
                 "complete": False,
@@ -291,19 +290,24 @@ class TestRetryLoop:
         monkeypatch.setattr(pipeline, "RETRY_DELAY_MINUTES", 0)
 
         incomplete = {
-            "complete": False, "primary_ok": False,
-            "secondary_ok": False, "missing": ["metric_a1"],
+            "complete": False,
+            "primary_ok": False,
+            "secondary_ok": False,
+            "missing": ["metric_a1"],
         }
         complete = {
-            "complete": True, "primary_ok": True,
-            "secondary_ok": True, "missing": [],
+            "complete": True,
+            "primary_ok": True,
+            "secondary_ok": True,
+            "missing": [],
         }
 
-        with patch("scripts.pipeline.time") as mock_time, \
-             patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check:
-
+        with (
+            patch("scripts.pipeline.time") as mock_time,
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+        ):
             mock_time.sleep = MagicMock()
             mock_check.side_effect = [incomplete, complete]
 
@@ -319,19 +323,24 @@ class TestRetryLoop:
         monkeypatch.setattr(pipeline, "SECONDARY_FOLDER", "Deadline-Reports")
 
         secondary_missing = {
-            "complete": False, "primary_ok": True,
-            "secondary_ok": False, "missing": ["metric_e1"],
+            "complete": False,
+            "primary_ok": True,
+            "secondary_ok": False,
+            "missing": ["metric_e1"],
         }
         complete = {
-            "complete": True, "primary_ok": True,
-            "secondary_ok": True, "missing": [],
+            "complete": True,
+            "primary_ok": True,
+            "secondary_ok": True,
+            "missing": [],
         }
 
-        with patch("scripts.pipeline.time") as mock_time, \
-             patch("scripts.pipeline.run_backup") as mock_backup, \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check:
-
+        with (
+            patch("scripts.pipeline.time") as mock_time,
+            patch("scripts.pipeline.run_backup") as mock_backup,
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+        ):
             mock_time.sleep = MagicMock()
             mock_check.side_effect = [secondary_missing, complete]
 
@@ -350,16 +359,19 @@ class TestRunNightly:
         monkeypatch.setattr(pipeline, "SECONDARY_FOLDER", "Deadline-Reports")
         monkeypatch.setattr(pipeline, "EXTRA_FOLDERS", [])
 
-        with patch("scripts.pipeline.run_backup") as mock_backup, \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.update_pipeline_status"), \
-             patch("scripts.pipeline._date_cls") as mock_date:
-
+        with (
+            patch("scripts.pipeline.run_backup") as mock_backup,
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.update_pipeline_status"),
+            patch("scripts.pipeline._date_cls") as mock_date,
+        ):
             mock_date.today.return_value = date(2026, 4, 10)
             mock_check.return_value = {
-                "complete": True, "primary_ok": True,
-                "secondary_ok": True, "missing": [],
+                "complete": True,
+                "primary_ok": True,
+                "secondary_ok": True,
+                "missing": [],
             }
 
             pipeline.run_nightly()
@@ -371,20 +383,25 @@ class TestRunNightly:
     def test_starts_retry_loop_when_incomplete_and_weekday(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.update_pipeline_status"), \
-             patch("scripts.pipeline.retry_loop") as mock_retry, \
-             patch("scripts.pipeline._is_workday", return_value=True):
-
+        with (
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.update_pipeline_status"),
+            patch("scripts.pipeline.retry_loop") as mock_retry,
+            patch("scripts.pipeline._is_workday", return_value=True),
+        ):
             incomplete = {
-                "complete": False, "primary_ok": False,
-                "secondary_ok": True, "missing": ["metric_a1"],
+                "complete": False,
+                "primary_ok": False,
+                "secondary_ok": True,
+                "missing": ["metric_a1"],
             }
             complete = {
-                "complete": True, "primary_ok": True,
-                "secondary_ok": True, "missing": [],
+                "complete": True,
+                "primary_ok": True,
+                "secondary_ok": True,
+                "missing": [],
             }
             mock_check.side_effect = [incomplete, complete]
             mock_retry.return_value = (True, 1)
@@ -396,16 +413,19 @@ class TestRunNightly:
     def test_no_retry_on_weekend(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.update_pipeline_status"), \
-             patch("scripts.pipeline.retry_loop") as mock_retry, \
-             patch("scripts.pipeline._is_workday", return_value=False):
-
+        with (
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.update_pipeline_status"),
+            patch("scripts.pipeline.retry_loop") as mock_retry,
+            patch("scripts.pipeline._is_workday", return_value=False),
+        ):
             mock_check.return_value = {
-                "complete": False, "primary_ok": False,
-                "secondary_ok": False, "missing": ["metric_a1"],
+                "complete": False,
+                "primary_ok": False,
+                "secondary_ok": False,
+                "missing": ["metric_a1"],
             }
 
             pipeline.run_nightly()
@@ -415,36 +435,44 @@ class TestRunNightly:
     def test_weekend_incomplete_recorded_as_not_workday(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
-             patch("scripts.pipeline.retry_loop"), \
-             patch("scripts.pipeline._is_workday", return_value=False):
-
+        with (
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.update_pipeline_status") as mock_update,
+            patch("scripts.pipeline.retry_loop"),
+            patch("scripts.pipeline._is_workday", return_value=False),
+        ):
             mock_check.return_value = {
-                "complete": False, "primary_ok": False,
-                "secondary_ok": False, "missing": ["metric_a1"],
+                "complete": False,
+                "primary_ok": False,
+                "secondary_ok": False,
+                "missing": ["metric_a1"],
             }
 
             pipeline.run_nightly()
 
         assert mock_update.call_args.kwargs.get("status") == "not_workday"
 
-    def test_sends_notification_when_still_incomplete_after_retries(self, dashboard_db, monkeypatch):
+    def test_sends_notification_when_still_incomplete_after_retries(
+        self, dashboard_db, monkeypatch
+    ):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.update_pipeline_status"), \
-             patch("scripts.pipeline.retry_loop") as mock_retry, \
-             patch("scripts.pipeline.send_notification") as mock_notify, \
-             patch("scripts.pipeline._is_workday", return_value=True):
-
+        with (
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.update_pipeline_status"),
+            patch("scripts.pipeline.retry_loop") as mock_retry,
+            patch("scripts.pipeline.send_notification") as mock_notify,
+            patch("scripts.pipeline._is_workday", return_value=True),
+        ):
             incomplete = {
-                "complete": False, "primary_ok": False,
-                "secondary_ok": True, "missing": ["metric_a1"],
+                "complete": False,
+                "primary_ok": False,
+                "secondary_ok": True,
+                "missing": ["metric_a1"],
             }
             mock_check.return_value = incomplete
             mock_retry.return_value = (False, pipeline.MAX_RETRIES)
@@ -457,16 +485,19 @@ class TestRunNightly:
     def test_no_retry_when_no_retry_flag_set(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.update_pipeline_status"), \
-             patch("scripts.pipeline.retry_loop") as mock_retry, \
-             patch("scripts.pipeline._is_workday", return_value=True):
-
+        with (
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.update_pipeline_status"),
+            patch("scripts.pipeline.retry_loop") as mock_retry,
+            patch("scripts.pipeline._is_workday", return_value=True),
+        ):
             mock_check.return_value = {
-                "complete": False, "primary_ok": False,
-                "secondary_ok": False, "missing": ["metric_a1"],
+                "complete": False,
+                "primary_ok": False,
+                "secondary_ok": False,
+                "missing": ["metric_a1"],
             }
 
             pipeline.run_nightly(no_retry=True)
@@ -479,16 +510,19 @@ class TestRunRepair:
     def test_skips_complete_days(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline._get_last_workdays") as mock_days, \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.run_backup") as mock_backup, \
-             patch("scripts.pipeline.run_extract") as mock_extract, \
-             patch("scripts.pipeline.update_pipeline_status"):
-
+        with (
+            patch("scripts.pipeline._get_last_workdays") as mock_days,
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.run_backup") as mock_backup,
+            patch("scripts.pipeline.run_extract") as mock_extract,
+            patch("scripts.pipeline.update_pipeline_status"),
+        ):
             mock_days.return_value = ["2026-04-10", "2026-04-09", "2026-04-08"]
             mock_check.return_value = {
-                "complete": True, "primary_ok": True,
-                "secondary_ok": True, "missing": [],
+                "complete": True,
+                "primary_ok": True,
+                "secondary_ok": True,
+                "missing": [],
             }
 
             pipeline.run_repair()
@@ -499,18 +533,22 @@ class TestRunRepair:
     def test_repairs_incomplete_days(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline._get_last_workdays") as mock_days, \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract") as mock_extract, \
-             patch("scripts.pipeline.update_pipeline_status"):
-
+        with (
+            patch("scripts.pipeline._get_last_workdays") as mock_days,
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract") as mock_extract,
+            patch("scripts.pipeline.update_pipeline_status"),
+        ):
             mock_days.return_value = ["2026-04-09"]
             mock_check.side_effect = [
-                {"complete": False, "primary_ok": False,
-                 "secondary_ok": True, "missing": ["metric_a1"]},
-                {"complete": True, "primary_ok": True,
-                 "secondary_ok": True, "missing": []},
+                {
+                    "complete": False,
+                    "primary_ok": False,
+                    "secondary_ok": True,
+                    "missing": ["metric_a1"],
+                },
+                {"complete": True, "primary_ok": True, "secondary_ok": True, "missing": []},
             ]
 
             pipeline.run_repair()
@@ -522,18 +560,22 @@ class TestRunRepair:
         monkeypatch.setattr(pipeline, "PRIMARY_FOLDER", "Primary-Reports")
         monkeypatch.setattr(pipeline, "SECONDARY_FOLDER", "Deadline-Reports")
 
-        with patch("scripts.pipeline._get_last_workdays") as mock_days, \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.run_backup") as mock_backup, \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.update_pipeline_status"):
-
+        with (
+            patch("scripts.pipeline._get_last_workdays") as mock_days,
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.run_backup") as mock_backup,
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.update_pipeline_status"),
+        ):
             mock_days.return_value = ["2026-04-09"]
             mock_check.side_effect = [
-                {"complete": False, "primary_ok": True,
-                 "secondary_ok": False, "missing": ["metric_e1"]},
-                {"complete": True, "primary_ok": True,
-                 "secondary_ok": True, "missing": []},
+                {
+                    "complete": False,
+                    "primary_ok": True,
+                    "secondary_ok": False,
+                    "missing": ["metric_e1"],
+                },
+                {"complete": True, "primary_ok": True, "secondary_ok": True, "missing": []},
             ]
 
             pipeline.run_repair()
@@ -545,18 +587,22 @@ class TestRunRepair:
     def test_updates_pipeline_status_after_successful_repair(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
 
-        with patch("scripts.pipeline._get_last_workdays") as mock_days, \
-             patch("scripts.pipeline.check_completeness") as mock_check, \
-             patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.update_pipeline_status") as mock_update:
-
+        with (
+            patch("scripts.pipeline._get_last_workdays") as mock_days,
+            patch("scripts.pipeline.check_completeness") as mock_check,
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.update_pipeline_status") as mock_update,
+        ):
             mock_days.return_value = ["2026-04-09"]
             mock_check.side_effect = [
-                {"complete": False, "primary_ok": False,
-                 "secondary_ok": True, "missing": ["metric_a1"]},
-                {"complete": True, "primary_ok": True,
-                 "secondary_ok": True, "missing": []},
+                {
+                    "complete": False,
+                    "primary_ok": False,
+                    "secondary_ok": True,
+                    "missing": ["metric_a1"],
+                },
+                {"complete": True, "primary_ok": True, "secondary_ok": True, "missing": []},
             ]
 
             pipeline.run_repair()
@@ -570,17 +616,20 @@ class TestRunRepair:
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
         today = date.today().isoformat()
         incomplete = {
-            "complete": False, "primary_ok": False,
-            "secondary_ok": True, "missing": ["metric_a1"],
+            "complete": False,
+            "primary_ok": False,
+            "secondary_ok": True,
+            "missing": ["metric_a1"],
         }
 
-        with patch("scripts.pipeline._get_last_workdays", return_value=[today]), \
-             patch("scripts.pipeline.check_completeness", return_value=incomplete), \
-             patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
-             patch("scripts.pipeline.send_notification") as mock_notify:
-
+        with (
+            patch("scripts.pipeline._get_last_workdays", return_value=[today]),
+            patch("scripts.pipeline.check_completeness", return_value=incomplete),
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.update_pipeline_status") as mock_update,
+            patch("scripts.pipeline.send_notification") as mock_notify,
+        ):
             pipeline.run_repair()
 
         assert mock_update.call_args.kwargs.get("status") == "incomplete"
@@ -590,17 +639,20 @@ class TestRunRepair:
     def test_failed_repair_of_older_day_does_not_alert(self, dashboard_db, monkeypatch):
         monkeypatch.setattr(pipeline, "DB_PATH", dashboard_db)
         incomplete = {
-            "complete": False, "primary_ok": False,
-            "secondary_ok": True, "missing": ["metric_a1"],
+            "complete": False,
+            "primary_ok": False,
+            "secondary_ok": True,
+            "missing": ["metric_a1"],
         }
 
-        with patch("scripts.pipeline._get_last_workdays", return_value=["2026-04-09"]), \
-             patch("scripts.pipeline.check_completeness", return_value=incomplete), \
-             patch("scripts.pipeline.run_backup"), \
-             patch("scripts.pipeline.run_extract"), \
-             patch("scripts.pipeline.update_pipeline_status"), \
-             patch("scripts.pipeline.send_notification") as mock_notify:
-
+        with (
+            patch("scripts.pipeline._get_last_workdays", return_value=["2026-04-09"]),
+            patch("scripts.pipeline.check_completeness", return_value=incomplete),
+            patch("scripts.pipeline.run_backup"),
+            patch("scripts.pipeline.run_extract"),
+            patch("scripts.pipeline.update_pipeline_status"),
+            patch("scripts.pipeline.send_notification") as mock_notify,
+        ):
             pipeline.run_repair()
 
         mock_notify.assert_not_called()
@@ -611,14 +663,15 @@ class TestMain:
     def test_crash_writes_error_status_and_alerts(self, monkeypatch):
         monkeypatch.setattr(sys, "argv", ["pipeline.py"])
 
-        with patch("scripts.pipeline.PipelineLock"), \
-             patch("scripts.pipeline._ensure_pipeline_status_table"), \
-             patch("scripts.pipeline.run_nightly", side_effect=RuntimeError("boom")), \
-             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
-             patch("scripts.pipeline.send_notification") as mock_notify:
-
-            with pytest.raises(SystemExit) as exc:
-                pipeline.main()
+        with (
+            patch("scripts.pipeline.PipelineLock"),
+            patch("scripts.pipeline._ensure_pipeline_status_table"),
+            patch("scripts.pipeline.run_nightly", side_effect=RuntimeError("boom")),
+            patch("scripts.pipeline.update_pipeline_status") as mock_update,
+            patch("scripts.pipeline.send_notification") as mock_notify,
+            pytest.raises(SystemExit) as exc,
+        ):
+            pipeline.main()
 
         assert exc.value.code == 1
         assert mock_update.call_args.kwargs.get("status") == "error"
@@ -627,14 +680,15 @@ class TestMain:
     def test_dry_run_crash_does_not_write_status(self, monkeypatch):
         monkeypatch.setattr(sys, "argv", ["pipeline.py", "--dry-run"])
 
-        with patch("scripts.pipeline.PipelineLock"), \
-             patch("scripts.pipeline._ensure_pipeline_status_table"), \
-             patch("scripts.pipeline.run_nightly", side_effect=RuntimeError("boom")), \
-             patch("scripts.pipeline.update_pipeline_status") as mock_update, \
-             patch("scripts.pipeline.send_notification") as mock_notify:
-
-            with pytest.raises(SystemExit):
-                pipeline.main()
+        with (
+            patch("scripts.pipeline.PipelineLock"),
+            patch("scripts.pipeline._ensure_pipeline_status_table"),
+            patch("scripts.pipeline.run_nightly", side_effect=RuntimeError("boom")),
+            patch("scripts.pipeline.update_pipeline_status") as mock_update,
+            patch("scripts.pipeline.send_notification") as mock_notify,
+            pytest.raises(SystemExit),
+        ):
+            pipeline.main()
 
         mock_update.assert_not_called()
         mock_notify.assert_not_called()

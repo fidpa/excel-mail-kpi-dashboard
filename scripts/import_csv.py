@@ -68,16 +68,30 @@ CREATE TABLE IF NOT EXISTS daily_metrics (
 
 # ─── CSV columns → DB fields ───────────────────────────────────────────────
 CSV_COLUMNS = [
-    "metric_a1", "metric_a2",
-    "metric_b1", "metric_b2", "metric_b3",
-    "metric_c1", "metric_c2", "metric_c3", "metric_c4",
-    "metric_d1", "metric_d2", "metric_d3",
+    "metric_a1",
+    "metric_a2",
+    "metric_b1",
+    "metric_b2",
+    "metric_b3",
+    "metric_c1",
+    "metric_c2",
+    "metric_c3",
+    "metric_c4",
+    "metric_d1",
+    "metric_d2",
+    "metric_d3",
 ]
 
 INT_FIELDS = {
-    "metric_a1", "metric_a2",
-    "metric_b1", "metric_b2", "metric_b3",
-    "metric_c1", "metric_c2", "metric_c3", "metric_c4",
+    "metric_a1",
+    "metric_a2",
+    "metric_b1",
+    "metric_b2",
+    "metric_b3",
+    "metric_c1",
+    "metric_c2",
+    "metric_c3",
+    "metric_c4",
     "metric_d3",
 }
 FLOAT_FIELDS = {"metric_d1", "metric_d2"}
@@ -145,9 +159,7 @@ def assign_dates(
         fp_list.append((key, r[0]))
 
     fp_counts = Counter(k for k, _ in fp_list)
-    unique_lookup: dict[tuple, str] = {
-        k: v for k, v in fp_list if fp_counts[k] == 1
-    }
+    unique_lookup: dict[tuple, str] = {k: v for k, v in fp_list if fp_counts[k] == 1}
 
     # 2. Direct matches.
     assignments: dict[int, str] = {}
@@ -165,16 +177,12 @@ def assign_dates(
 
     # 3. Interpolate gaps between known anchors.
     sorted_assigned = sorted(assignments.items())
-    for (i1, d1str), (i2, d2str) in zip(sorted_assigned, sorted_assigned[1:]):
+    for (i1, d1str), (i2, d2str) in zip(sorted_assigned, sorted_assigned[1:], strict=False):
         gap = i2 - i1 - 1
         if gap == 0:
             continue
-        date_range = calendar_days_between(
-            date.fromisoformat(d1str), date.fromisoformat(d2str)
-        )
-        unassigned_between = [
-            i for i in range(i1 + 1, i2) if csv_rows[i] is not None
-        ]
+        date_range = calendar_days_between(date.fromisoformat(d1str), date.fromisoformat(d2str))
+        unassigned_between = [i for i in range(i1 + 1, i2) if csv_rows[i] is not None]
         if len(unassigned_between) <= len(date_range):
             for idx, assigned_idx in enumerate(unassigned_between):
                 fill_date = date_range[idx]
@@ -303,14 +311,10 @@ def import_rows(
 
 # ─── Main ──────────────────────────────────────────────────────────────────
 def main():
-    parser = argparse.ArgumentParser(
-        description="CSV import for excel-mail-kpi-dashboard"
-    )
+    parser = argparse.ArgumentParser(description="CSV import for excel-mail-kpi-dashboard")
     parser.add_argument("csv_file", help="Path to the CSV file")
     parser.add_argument("--dry-run", action="store_true", help="Do not write to DB")
-    parser.add_argument(
-        "--force", action="store_true", help="Overwrite existing entries"
-    )
+    parser.add_argument("--force", action="store_true", help="Overwrite existing entries")
     args = parser.parse_args()
 
     csv_path = Path(args.csv_file)
@@ -333,16 +337,13 @@ def main():
     date_map = assign_dates(csv_rows, conn)
     print(f"  {len(date_map)} rows assigned a date")
 
-    undated = [
-        i for i, r in enumerate(csv_rows)
-        if r is not None and i not in date_map
-    ]
+    undated = [i for i, r in enumerate(csv_rows) if r is not None and i not in date_map]
     if undated:
         print(f"  WARNING: {len(undated)} rows without a date (will be skipped)")
 
-    db_max = conn.execute(
-        "SELECT MAX(report_date) FROM daily_metrics"
-    ).fetchone()[0] or "0000-00-00"
+    db_max = (
+        conn.execute("SELECT MAX(report_date) FROM daily_metrics").fetchone()[0] or "0000-00-00"
+    )
 
     new_rows = {i: d for i, d in date_map.items() if d > db_max}
     if new_rows:

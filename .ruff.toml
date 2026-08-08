@@ -16,6 +16,11 @@ ignore = [
     "E501",  # line-too-long: covered by formatter
     "B008",  # function-call-in-default-argument: common FastAPI pattern (Depends, Query)
     "SIM108", # ternary-instead-of-if-else: not always more readable
+    # non-pep604-isinstance: wants isinstance(x, int | float) over the tuple
+    # form. Ruff has since removed this rule itself — the union form is slower
+    # and wrongly suggests other typing syntaxes work in isinstance. The pinned
+    # ruff 0.6.9 in CI still ships it, so it is silenced here rather than obeyed.
+    "UP038",
 ]
 
 [lint.per-file-ignores]

@@ -21,7 +21,6 @@ import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Optional
 
 import bcrypt
 import holidays as _holidays_lib
@@ -43,16 +42,16 @@ APP_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = APP_DIR / "db" / "dashboard.db"
 
 # ─── Auth configuration ────────────────────────────────────────────────────
-AUTH_PASSWORD_HASH  = os.getenv("DASHBOARD_PASSWORD_HASH", "")
-AUTH_SECRET         = os.getenv("DASHBOARD_SECRET", "")
-TOTP_SECRET         = os.getenv("DASHBOARD_TOTP_SECRET", "")
+AUTH_PASSWORD_HASH = os.getenv("DASHBOARD_PASSWORD_HASH", "")
+AUTH_SECRET = os.getenv("DASHBOARD_SECRET", "")
+TOTP_SECRET = os.getenv("DASHBOARD_TOTP_SECRET", "")
 # Optional: hostname that skips 2FA (e.g. an internal-only domain on a trusted LAN).
-INTERNAL_HOST       = os.getenv("DASHBOARD_INTERNAL_HOST", "")
-COOKIE_NAME         = "app_auth"
-TOTP_COOKIE_NAME    = "app_totp"     # Trusted-device cookie (90 days)
-TOTP_PENDING_NAME   = "app_pending"  # Short-lived: password OK, TOTP outstanding
-COOKIE_MAX_AGE      = 90 * 24 * 3600  # 90 days
-TOTP_PENDING_AGE    = 10 * 60         # 10 minutes
+INTERNAL_HOST = os.getenv("DASHBOARD_INTERNAL_HOST", "")
+COOKIE_NAME = "app_auth"
+TOTP_COOKIE_NAME = "app_totp"  # Trusted-device cookie (90 days)
+TOTP_PENDING_NAME = "app_pending"  # Short-lived: password OK, TOTP outstanding
+COOKIE_MAX_AGE = 90 * 24 * 3600  # 90 days
+TOTP_PENDING_AGE = 10 * 60  # 10 minutes
 
 # Startup checks
 if not AUTH_SECRET or AUTH_SECRET == "changeme":
@@ -66,14 +65,14 @@ if not AUTH_PASSWORD_HASH:
 if TOTP_SECRET:
     try:
         pyotp.TOTP(TOTP_SECRET).now()
-    except Exception:
-        raise SystemExit("ERROR: DASHBOARD_TOTP_SECRET is not a valid base32 secret.")
+    except Exception as e:
+        raise SystemExit("ERROR: DASHBOARD_TOTP_SECRET is not a valid base32 secret.") from e
 
 # Paths reachable without authentication
 AUTH_SKIP = {"/login", "/totp", "/favicon.ico", "/api/pipeline/status"}
 
 # ─── In-memory rate limiting ──────────────────────────────────────────────
-RATE_LIMIT_MAX    = 5
+RATE_LIMIT_MAX = 5
 RATE_LIMIT_WINDOW = 60
 _login_attempts: dict[str, list[float]] = defaultdict(list)
 
@@ -249,7 +248,7 @@ def row_to_dict(row: sqlite3.Row) -> dict:
 
 # ─── Login ─────────────────────────────────────────────────────────────────
 @app.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request, error: Optional[str] = None):
+async def login_page(request: Request, error: str | None = None):
     return templates.TemplateResponse("login.html", {"request": request, "error": error})
 
 
@@ -410,7 +409,7 @@ async def dashboard(request: Request):
 @app.get("/api/metrics")
 async def get_metrics(
     limit: int = Query(default=30, ge=1, le=365),
-    from_date: Optional[str] = Query(default=None, alias="from"),
+    from_date: str | None = Query(default=None, alias="from"),
 ):
     """Return all days, newest first."""
     conn = get_db()
@@ -431,7 +430,7 @@ async def get_metrics(
                 (limit,),
             ).fetchall()
     except sqlite3.OperationalError as e:
-        raise HTTPException(status_code=503, detail=f"DB unavailable: {e}")
+        raise HTTPException(status_code=503, detail=f"DB unavailable: {e}") from e
     finally:
         conn.close()
 
@@ -443,11 +442,9 @@ async def get_metric_day(date: str):
     """Return a single day."""
     conn = get_db()
     try:
-        row = conn.execute(
-            "SELECT * FROM daily_metrics WHERE report_date = ?", (date,)
-        ).fetchone()
+        row = conn.execute("SELECT * FROM daily_metrics WHERE report_date = ?", (date,)).fetchone()
     except sqlite3.OperationalError as e:
-        raise HTTPException(status_code=503, detail=f"DB unavailable: {e}")
+        raise HTTPException(status_code=503, detail=f"DB unavailable: {e}") from e
     finally:
         conn.close()
 
@@ -459,17 +456,25 @@ async def get_metric_day(date: str):
 # ─── Pipeline status ───────────────────────────────────────────────────────
 # Fields expected from the "primary" report (Report A — see docs/reference/xls-structure.md)
 _REPORT_PRIMARY_FIELDS = [
-    "metric_a1", "metric_a2",
-    "metric_b1", "metric_b2", "metric_b3",
-    "metric_c1", "metric_c2", "metric_c3", "metric_c4",
-    "metric_d1", "metric_d2", "metric_d3",
+    "metric_a1",
+    "metric_a2",
+    "metric_b1",
+    "metric_b2",
+    "metric_b3",
+    "metric_c1",
+    "metric_c2",
+    "metric_c3",
+    "metric_c4",
+    "metric_d1",
+    "metric_d2",
+    "metric_d3",
 ]
 # Fields expected from the "secondary" report (Report B — deadlines).
 _REPORT_SECONDARY_FIELDS = ["metric_e1", "metric_e2", "metric_e3"]
 
 # Workdays follow the German public-holiday calendar by default. Override via env.
 HOLIDAY_COUNTRY = os.getenv("HOLIDAY_COUNTRY", "DE")
-HOLIDAY_SUBDIV  = os.getenv("HOLIDAY_SUBDIV", "")
+HOLIDAY_SUBDIV = os.getenv("HOLIDAY_SUBDIV", "")
 
 
 def _is_workday(d: date) -> bool:
@@ -519,8 +524,7 @@ async def get_pipeline_status():
             missing: list[str] = []
         elif metrics:
             missing = [
-                f for f in _REPORT_PRIMARY_FIELDS + _REPORT_SECONDARY_FIELDS
-                if metrics[f] is None
+                f for f in _REPORT_PRIMARY_FIELDS + _REPORT_SECONDARY_FIELDS if metrics[f] is None
             ]
             data_status = "complete" if not missing else "incomplete"
         else:
@@ -538,7 +542,7 @@ async def get_pipeline_status():
             pass  # pipeline_status table does not exist yet
 
     except sqlite3.OperationalError as e:
-        raise HTTPException(status_code=503, detail=f"DB unavailable: {e}")
+        raise HTTPException(status_code=503, detail=f"DB unavailable: {e}") from e
     finally:
         conn.close()
 

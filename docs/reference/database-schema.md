@@ -76,7 +76,7 @@ CREATE TABLE pipeline_status (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     run_date        TEXT NOT NULL,        -- ISO date the run was *for*
     run_timestamp   TEXT NOT NULL,        -- ISO timestamp when row was written
-    status          TEXT NOT NULL,        -- 'ok' | 'incomplete'
+    status          TEXT NOT NULL,        -- see table below
     primary_ok      INTEGER NOT NULL,     -- 0 / 1
     secondary_ok    INTEGER NOT NULL,     -- 0 / 1
     retries_used    INTEGER DEFAULT 0,
@@ -85,6 +85,19 @@ CREATE TABLE pipeline_status (
 );
 CREATE INDEX idx_ps_date ON pipeline_status(run_date);
 ```
+
+### `status` values
+
+| Value          | Written when                                                                 |
+|----------------|------------------------------------------------------------------------------|
+| `ok`           | The run completed and today's data is complete                               |
+| `incomplete`   | Data still missing after all retries, or a repair run could not fix the day  |
+| `not_workday`  | Weekend or public holiday — the run exited early without expecting data      |
+| `error`        | An unhandled exception aborted the run; `error_message` carries the reason   |
+
+`not_workday` and `error` were added in v0.2.0. Anything reading this table
+should treat the set as open and fall through on unknown values rather than
+assuming the two original ones.
 
 The `GET /api/pipeline/status` endpoint reads the latest row:
 

@@ -160,8 +160,9 @@ def dashboard_db(tmp_path):
 @pytest.fixture
 def test_client(dashboard_db):
     """A starlette TestClient with the DB path patched onto the temporary DB."""
-    from src import app as app_module
     from starlette.testclient import TestClient
+
+    from src import app as app_module
 
     original_db_path = app_module.DB_PATH
     app_module.DB_PATH = dashboard_db

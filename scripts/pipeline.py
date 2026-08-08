@@ -19,7 +19,8 @@ import sqlite3
 import subprocess
 import sys
 import time
-from datetime import date as _date_cls, datetime, timedelta
+from datetime import date as _date_cls
+from datetime import datetime, timedelta
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -31,26 +32,32 @@ DEFAULT_PYTHON = BASE_DIR / "venv" / "bin" / "python3"
 PIPELINE_PYTHON = Path(os.environ.get("PIPELINE_PYTHON", str(DEFAULT_PYTHON)))
 if not PIPELINE_PYTHON.exists():
     PIPELINE_PYTHON = Path(sys.executable)
-BACKUP_SCRIPT  = BASE_DIR / "scripts" / "fetch_emails_ews.py"
+BACKUP_SCRIPT = BASE_DIR / "scripts" / "fetch_emails_ews.py"
 EXTRACT_SCRIPT = BASE_DIR / "scripts" / "extract_metrics.py"
-DB_PATH        = BASE_DIR / "db" / "dashboard.db"
-LOG_PATH       = BASE_DIR / "logs" / "pipeline.log"
-LOCK_FILE      = Path("/tmp/excel-mail-kpi-dashboard.lock")
+DB_PATH = BASE_DIR / "db" / "dashboard.db"
+LOG_PATH = BASE_DIR / "logs" / "pipeline.log"
+LOCK_FILE = Path("/tmp/excel-mail-kpi-dashboard.lock")
 
 # ─── Mail-folder names (configurable) ──────────────────────────────────────
 # These are the *Exchange folder names* that fetch_emails_ews.py is asked to sync.
-PRIMARY_FOLDER   = os.environ.get("MAIL_FOLDER_PRIMARY",   "Primary-Reports")
+PRIMARY_FOLDER = os.environ.get("MAIL_FOLDER_PRIMARY", "Primary-Reports")
 SECONDARY_FOLDER = os.environ.get("MAIL_FOLDER_SECONDARY", "Deadline-Reports")
-EXTRA_FOLDERS    = [
-    f.strip() for f in os.environ.get("MAIL_FOLDER_EXTRA", "").split(",") if f.strip()
-]
+EXTRA_FOLDERS = [f.strip() for f in os.environ.get("MAIL_FOLDER_EXTRA", "").split(",") if f.strip()]
 
 # ─── Completeness fields ───────────────────────────────────────────────────
 PRIMARY_FIELDS = [
-    "metric_a1", "metric_a2",
-    "metric_b1", "metric_b2", "metric_b3",
-    "metric_c1", "metric_c2", "metric_c3", "metric_c4",
-    "metric_d1", "metric_d2", "metric_d3",
+    "metric_a1",
+    "metric_a2",
+    "metric_b1",
+    "metric_b2",
+    "metric_b3",
+    "metric_c1",
+    "metric_c2",
+    "metric_c3",
+    "metric_c4",
+    "metric_d1",
+    "metric_d2",
+    "metric_d3",
 ]
 SECONDARY_FIELDS = ["metric_e1", "metric_e2", "metric_e3"]
 
@@ -60,7 +67,7 @@ RETRY_DELAY_MINUTES = int(os.environ.get("PIPELINE_RETRY_DELAY_MINUTES", "30"))
 
 # ─── Workday calendar ──────────────────────────────────────────────────────
 HOLIDAY_COUNTRY = os.environ.get("HOLIDAY_COUNTRY", "DE")
-HOLIDAY_SUBDIV  = os.environ.get("HOLIDAY_SUBDIV", "")
+HOLIDAY_SUBDIV = os.environ.get("HOLIDAY_SUBDIV", "")
 
 
 def _holiday_set(year: int):
@@ -147,7 +154,7 @@ def check_completeness(date_str: str) -> dict:
     missing = [f for f in PRIMARY_FIELDS + SECONDARY_FIELDS if row[f] is None]
     return {
         "complete": len(missing) == 0,
-        "primary_ok":   all(row[f] is not None for f in PRIMARY_FIELDS),
+        "primary_ok": all(row[f] is not None for f in PRIMARY_FIELDS),
         "secondary_ok": all(row[f] is not None for f in SECONDARY_FIELDS),
         "missing": missing,
     }
@@ -214,7 +221,8 @@ def send_notification(message: str) -> None:
         else:
             logger.warning(
                 "Alert command failed (code %d): %s",
-                result.returncode, result.stderr.strip(),
+                result.returncode,
+                result.stderr.strip(),
             )
     except subprocess.TimeoutExpired:
         logger.warning("Alert command timed out")
@@ -253,7 +261,7 @@ def run_extract(date_str: str | None = None, force: bool = False, dry_run: bool 
         cmd.append("--force")
     if dry_run:
         cmd.append("--dry-run")
-    label = f" (--force)" if force else ""
+    label = " (--force)" if force else ""
     if date_str:
         label += f" for {date_str}"
     logger.info("Extract starting%s", label)
@@ -282,7 +290,9 @@ def retry_loop(date_str: str, dry_run: bool = False) -> tuple[bool, int]:
     for attempt in range(1, MAX_RETRIES + 1):
         logger.info(
             "Retry %d/%d — waiting %d minutes...",
-            attempt, MAX_RETRIES, RETRY_DELAY_MINUTES,
+            attempt,
+            MAX_RETRIES,
+            RETRY_DELAY_MINUTES,
         )
         if not dry_run:
             time.sleep(RETRY_DELAY_MINUTES * 60)
@@ -322,7 +332,7 @@ def run_nightly(dry_run: bool = False, no_retry: bool = False) -> None:
     logger.info(
         "Completeness: %s (P=%s S=%s)",
         "OK" if status["complete"] else "INCOMPLETE",
-        "+" if status["primary_ok"]   else "-",
+        "+" if status["primary_ok"] else "-",
         "+" if status["secondary_ok"] else "-",
     )
 
@@ -416,7 +426,8 @@ def run_repair(dry_run: bool = False) -> None:
         else:
             logger.warning(
                 "%s: repair failed, still missing: %s",
-                day, status_after["missing"],
+                day,
+                status_after["missing"],
             )
             if not dry_run:
                 update_pipeline_status(
@@ -463,9 +474,7 @@ class PipelineLock:
 
 # ─── Entry point ───────────────────────────────────────────────────────────
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="excel-mail-kpi-dashboard — pipeline orchestrator"
-    )
+    parser = argparse.ArgumentParser(description="excel-mail-kpi-dashboard — pipeline orchestrator")
     parser.add_argument(
         "--repair",
         action="store_true",
@@ -509,8 +518,7 @@ def main() -> None:
                 except Exception:
                     logger.exception("Failed to write pipeline_status after crash")
                 send_notification(
-                    f"Pipeline crash {_date_cls.today().isoformat()}: "
-                    f"{type(e).__name__}: {e}"
+                    f"Pipeline crash {_date_cls.today().isoformat()}: {type(e).__name__}: {e}"
                 )
             sys.exit(1)
 

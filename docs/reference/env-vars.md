@@ -63,6 +63,14 @@ Each pattern must contain exactly one capture group.
 | `PIPELINE_RETRY_DELAY_MINUTES` | `30`    | Pause between retries                                 |
 | `PIPELINE_PYTHON`              | `./venv/bin/python3` | Interpreter for subprocess calls; falls back to current interpreter if missing |
 | `PIPELINE_ALERT_COMMAND`       | _(empty)_ | Shell command fed the failure message on stdin       |
+| `PIPELINE_STALE_HOURS`         | `26`    | Age after which the last pipeline run counts as stale |
+
+`PIPELINE_STALE_HOURS` is read by the dashboard, not by the pipeline. It drives
+the `pipeline_stale` flag in `GET /api/pipeline/status` and the red banner the
+dashboard shows when the import has stopped running — including on weekends,
+when `data_status` alone would report the harmless `not_workday`. The default of
+26 hours is the nightly interval plus two hours of slack, so a single skipped
+run trips it while a late one does not.
 
 ## Workday calendar
 
@@ -96,7 +104,7 @@ python3 -c "import pyotp;   print(pyotp.random_base32())"
 
 | Component            | Variables it cares about                                                       |
 |----------------------|--------------------------------------------------------------------------------|
-| `src/app.py`         | `DASHBOARD_*`, `HOLIDAY_*`                                                     |
+| `src/app.py`         | `DASHBOARD_*`, `HOLIDAY_*`, `PIPELINE_STALE_HOURS`                             |
 | `scripts/fetch_emails_ews.py` | `EXCHANGE_*`, `BACKUP_PATH`, `MAX_SUBJECT_LENGTH`, `REPORT_TIMEZONE`, `EWS_DISABLE_SSL_VERIFY` |
 | `scripts/extract_metrics.py`   | `MAILS_DIR`, `DB_PATH`, `CSV_PATH`, `MAIL_PATTERN_*`, `XLS_SHEET_*`, `REGEX_*` |
-| `scripts/pipeline.py`          | `MAIL_FOLDER_*`, `PIPELINE_*`, `HOLIDAY_*`                                     |
+| `scripts/pipeline.py`          | `MAIL_FOLDER_*`, `PIPELINE_*` (except `PIPELINE_STALE_HOURS`), `HOLIDAY_*`      |

@@ -116,6 +116,7 @@ yarn-error.log*
 # Project-private notes — NEVER commit these to a public repo
 # ──────────────────────────────────────────────────────────────────────────
 CLAUDE.md
+.claude/
 TODO.md
 NOTES.md
 SCRATCH.md

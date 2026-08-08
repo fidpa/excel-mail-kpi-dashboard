@@ -45,10 +45,8 @@ Configuration:
     - Env-controlled SSL verification (``EWS_DISABLE_SSL_VERIFY``, default: enabled)
 """
 
-# Standard Library (alphabetisch)
+# Standard library
 import argparse
-from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
 import logging
 import os
 import queue
@@ -57,38 +55,49 @@ import sqlite3
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 # Third-Party
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass  # Will be checked in check_dependencies()
 
 # ===== Constants =====
 # Exchange Configuration
-EMAIL = os.getenv('EXCHANGE_EMAIL')
-USERNAME = os.getenv('EXCHANGE_USERNAME', EMAIL)
-SERVER = os.getenv('EXCHANGE_SERVER', 'outlook.office365.com')
-PASSWORD = os.getenv('EXCHANGE_PASSWORD')
-DOMAIN = os.getenv('EXCHANGE_DOMAIN', '')
+EMAIL = os.getenv("EXCHANGE_EMAIL")
+USERNAME = os.getenv("EXCHANGE_USERNAME", EMAIL)
+SERVER = os.getenv("EXCHANGE_SERVER", "outlook.office365.com")
+PASSWORD = os.getenv("EXCHANGE_PASSWORD")
+DOMAIN = os.getenv("EXCHANGE_DOMAIN", "")
 
 # Backup Settings
 SCRIPT_DIR = Path(__file__).parent
-DEFAULT_BACKUP_PATH = SCRIPT_DIR.parent / 'mails'
-BACKUP_PATH = Path(os.getenv('BACKUP_PATH', str(DEFAULT_BACKUP_PATH)))
-MAX_SUBJECT_LENGTH = int(os.getenv('MAX_SUBJECT_LENGTH', '50'))
+DEFAULT_BACKUP_PATH = SCRIPT_DIR.parent / "mails"
+BACKUP_PATH = Path(os.getenv("BACKUP_PATH", str(DEFAULT_BACKUP_PATH)))
+MAX_SUBJECT_LENGTH = int(os.getenv("MAX_SUBJECT_LENGTH", "50"))
 
 # Timeouts (in seconds)
 EWS_TIMEOUT = 30
 
 # System Folder Names (to skip in custom folder enumeration)
 SYSTEM_FOLDERS = {
-    'Inbox', 'Sent Items', 'Drafts', 'Deleted Items',
-    'Junk Email', 'Outbox', 'Calendar', 'Contacts',
-    'Tasks', 'Notes', 'Journal'
+    "Inbox",
+    "Sent Items",
+    "Drafts",
+    "Deleted Items",
+    "Junk Email",
+    "Outbox",
+    "Calendar",
+    "Contacts",
+    "Tasks",
+    "Notes",
+    "Journal",
 }
 
 # Logging
@@ -138,9 +147,7 @@ def validate_credentials() -> bool:
 
 
 def sanitize_filename(
-    text: str,
-    max_length: int | None = None,
-    base_path: Path | None = None
+    text: str, max_length: int | None = None, base_path: Path | None = None
 ) -> str:
     """
     Sanitize text for use as filename.
@@ -177,16 +184,16 @@ def sanitize_filename(
             max_length = MAX_SUBJECT_LENGTH
 
     # Remove/replace invalid characters
-    text = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', text)
+    text = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", text)
     # Replace multiple spaces/underscores with single underscore
-    text = re.sub(r'[\s_]+', '_', text)
+    text = re.sub(r"[\s_]+", "_", text)
     # Remove leading/trailing underscores
-    text = text.strip('_')
+    text = text.strip("_")
     # Truncate to max length
     if len(text) > max_length:
         text = text[:max_length]
     # Ensure not empty
-    return text if text else 'no_subject'
+    return text if text else "no_subject"
 
 
 def init_metadata_db() -> None:
@@ -209,7 +216,7 @@ def init_metadata_db() -> None:
         >>> init_metadata_db()
         >>> # Creates /path/to/mails/.metadata.db
     """
-    db_path = BACKUP_PATH / '.metadata.db'
+    db_path = BACKUP_PATH / ".metadata.db"
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
@@ -250,7 +257,7 @@ def migrate_db_v3_to_v4() -> None:
     Safe to run multiple times (idempotent).
     Uses transactions for atomicity.
     """
-    db_path = BACKUP_PATH / '.metadata.db'
+    db_path = BACKUP_PATH / ".metadata.db"
 
     if not db_path.exists():
         logger.debug("No metadata DB found - will create v4.0 schema on first backup")
@@ -335,7 +342,7 @@ def db_writer() -> None:
     - No lost DB entries (guaranteed sequential writes)
     - WAL mode works optimally
     """
-    db_path = BACKUP_PATH / '.metadata.db'
+    db_path = BACKUP_PATH / ".metadata.db"
     conn = sqlite3.connect(db_path, timeout=30)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
@@ -351,7 +358,7 @@ def db_writer() -> None:
             try:
                 cursor.execute(
                     "INSERT OR REPLACE INTO emails (message_id, folder, filename) VALUES (?, ?, ?)",
-                    (message_id, folder, filename)
+                    (message_id, folder, filename),
                 )
                 conn.commit()
             except Exception as e:
@@ -388,7 +395,7 @@ def get_sync_state(folder_name: str) -> dict | None:
         >>> state['last_sync_timestamp']
         '2025-12-21T10:30:00+00:00'
     """
-    db_path = BACKUP_PATH / '.metadata.db'
+    db_path = BACKUP_PATH / ".metadata.db"
 
     if not db_path.exists():
         return None
@@ -396,11 +403,14 @@ def get_sync_state(folder_name: str) -> dict | None:
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
         SELECT folder_name, item_sync_state, last_sync_timestamp, last_sync_method
         FROM sync_state
         WHERE folder_name = ?
-    """, (folder_name,))
+    """,
+        (folder_name,),
+    )
 
     row = cursor.fetchone()
     conn.close()
@@ -409,10 +419,10 @@ def get_sync_state(folder_name: str) -> dict | None:
         return None
 
     return {
-        'folder_name': row[0],
-        'item_sync_state': row[1],
-        'last_sync_timestamp': row[2],
-        'last_sync_method': row[3]
+        "folder_name": row[0],
+        "item_sync_state": row[1],
+        "last_sync_timestamp": row[2],
+        "last_sync_method": row[3],
     }
 
 
@@ -420,7 +430,7 @@ def update_sync_state(
     folder_name: str,
     item_sync_state: str | None = None,
     last_sync_timestamp: str | None = None,
-    last_sync_method: str = 'datetime_received'
+    last_sync_method: str = "datetime_received",
 ) -> None:
     """
     Update sync state for a folder.
@@ -436,14 +446,15 @@ def update_sync_state(
     Examples:
         >>> update_sync_state('Inbox', last_sync_timestamp='2025-12-21T10:30:00+00:00')
     """
-    db_path = BACKUP_PATH / '.metadata.db'
+    db_path = BACKUP_PATH / ".metadata.db"
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
     if last_sync_timestamp is None:
         last_sync_timestamp = datetime.now(timezone.utc).isoformat()
 
-    cursor.execute("""
+    cursor.execute(
+        """
         INSERT INTO sync_state (folder_name, item_sync_state, last_sync_timestamp, last_sync_method)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(folder_name) DO UPDATE SET
@@ -451,17 +462,15 @@ def update_sync_state(
             last_sync_timestamp = excluded.last_sync_timestamp,
             last_sync_method = excluded.last_sync_method,
             updated_at = CURRENT_TIMESTAMP
-    """, (folder_name, item_sync_state, last_sync_timestamp, last_sync_method))
+    """,
+        (folder_name, item_sync_state, last_sync_timestamp, last_sync_method),
+    )
 
     conn.commit()
     conn.close()
 
 
-def store_message_id(
-    message_id: str,
-    folder_name: str,
-    filename: str
-) -> None:
+def store_message_id(message_id: str, folder_name: str, filename: str) -> None:
     """
     Queue Message-ID for storage by dedicated DB writer thread.
 
@@ -491,9 +500,7 @@ def store_message_id(
 
 
 def backup_via_ews(
-    dry_run: bool = False,
-    full_sync: bool = False,
-    folder_filter: str | None = None
+    dry_run: bool = False, full_sync: bool = False, folder_filter: str | None = None
 ) -> bool:
     """
     Backup emails using Exchange Web Services (EWS).
@@ -515,14 +522,14 @@ def backup_via_ews(
         ImportError: If exchangelib is not installed
     """
     try:
-        from exchangelib import Account, Configuration, Credentials, DELEGATE
+        from exchangelib import DELEGATE, Account, Configuration, Credentials
         from exchangelib.protocol import BaseProtocol, NoVerifyHTTPAdapter
 
         logger.info("Attempting EWS connection...")
 
         # SSL verification control (optional, for corporate proxies)
         # Set EWS_DISABLE_SSL_VERIFY=true in .env to disable (not recommended)
-        if os.getenv('EWS_DISABLE_SSL_VERIFY', 'false').lower() == 'true':
+        if os.getenv("EWS_DISABLE_SSL_VERIFY", "false").lower() == "true":
             BaseProtocol.HTTP_ADAPTER_CLS = NoVerifyHTTPAdapter
             logger.warning("⚠️  SSL verification DISABLED (EWS_DISABLE_SSL_VERIFY=true)")
 
@@ -541,31 +548,25 @@ def backup_via_ews(
                 primary_smtp_address=EMAIL,
                 credentials=credentials,
                 autodiscover=True,
-                access_type=DELEGATE
+                access_type=DELEGATE,
             )
         except Exception as e:
             logger.warning(f"Auto-discovery failed: {e}")
             logger.info(f"Trying explicit server: {SERVER}")
 
-            config = Configuration(
-                server=SERVER,
-                credentials=credentials
-            )
+            config = Configuration(server=SERVER, credentials=credentials)
             account = Account(
-                primary_smtp_address=EMAIL,
-                config=config,
-                autodiscover=False,
-                access_type=DELEGATE
+                primary_smtp_address=EMAIL, config=config, autodiscover=False, access_type=DELEGATE
             )
 
         logger.info(f"EWS connected as: {account.primary_smtp_address}")
 
         # Get all folders (starting with standard folders)
         folders_to_backup = [
-            ('Inbox', account.inbox),
-            ('Sent', account.sent),
-            ('Drafts', account.drafts),
-            ('Deleted', account.trash),
+            ("Inbox", account.inbox),
+            ("Sent", account.sent),
+            ("Drafts", account.drafts),
+            ("Deleted", account.trash),
         ]
 
         # Track seen folders to avoid duplicates
@@ -585,8 +586,7 @@ def backup_via_ews(
         # Filter by folder if specified
         if folder_filter:
             folders_to_backup = [
-                (name, folder) for name, folder in folders_to_backup
-                if name == folder_filter
+                (name, folder) for name, folder in folders_to_backup if name == folder_filter
             ]
             if not folders_to_backup:
                 logger.error(f"Folder not found: {folder_filter}")
@@ -619,7 +619,7 @@ def backup_via_ews(
         with backed_up_message_ids_lock:
             backed_up_message_ids.clear()
             # Load all existing message IDs to prevent duplicate downloads
-            db_path = BACKUP_PATH / '.metadata.db'
+            db_path = BACKUP_PATH / ".metadata.db"
             conn = sqlite3.connect(db_path)
             cursor = conn.cursor()
             cursor.execute("SELECT message_id FROM emails")
@@ -648,12 +648,7 @@ def backup_via_ews(
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             # Submit all folder backup tasks
             future_to_folder = {
-                executor.submit(
-                    backup_folder_ews,
-                    folder,
-                    folder_name,
-                    full_sync
-                ): folder_name
+                executor.submit(backup_folder_ews, folder, folder_name, full_sync): folder_name
                 for folder_name, folder in folders_to_backup
             }
 
@@ -691,7 +686,7 @@ def backup_via_ews(
 def backup_folder_ews(
     folder: Any,  # exchangelib.Folder (kept as Any due to optional dependency)
     folder_name: str,
-    full_sync: bool = False
+    full_sync: bool = False,
 ) -> int:
     """
     Backup a specific Exchange folder via EWS.
@@ -748,8 +743,8 @@ def backup_folder_ews(
         from exchangelib import EWSDateTime
 
         last_backup_ews_dt = None
-        if not full_sync and sync_state_record and sync_state_record['last_sync_timestamp']:
-            last_backup_ts = sync_state_record['last_sync_timestamp']
+        if not full_sync and sync_state_record and sync_state_record["last_sync_timestamp"]:
+            last_backup_ts = sync_state_record["last_sync_timestamp"]
 
             if isinstance(last_backup_ts, str):
                 dt = datetime.fromisoformat(last_backup_ts)
@@ -768,22 +763,21 @@ def backup_folder_ews(
             # CRITICAL FIX: Only use message_id for email folders (not Calendar/Contacts)
             # Check if folder supports message_id field
             try:
-                items = folder.filter(
-                    datetime_received__gt=last_backup_ews_dt
-                ).order_by('-datetime_received').only(
-                    'datetime_received',
-                    'subject',
-                    'message_id'
+                items = (
+                    folder.filter(datetime_received__gt=last_backup_ews_dt)
+                    .order_by("-datetime_received")
+                    .only("datetime_received", "subject", "message_id")
                 )
             except Exception as e:
                 # Fallback for non-email folders (Calendar, Contacts, etc.)
-                if 'message_id' in str(e):
-                    logger.debug(f"Folder {folder_name} doesn't support message_id - using fallback fields")
-                    items = folder.filter(
-                        datetime_received__gt=last_backup_ews_dt
-                    ).order_by('-datetime_received').only(
-                        'datetime_received',
-                        'subject'
+                if "message_id" in str(e):
+                    logger.debug(
+                        f"Folder {folder_name} doesn't support message_id - using fallback fields"
+                    )
+                    items = (
+                        folder.filter(datetime_received__gt=last_backup_ews_dt)
+                        .order_by("-datetime_received")
+                        .only("datetime_received", "subject")
                     )
                 else:
                     raise
@@ -793,25 +787,28 @@ def backup_folder_ews(
 
             # CRITICAL FIX: Only use message_id for email folders (not Calendar/Contacts)
             try:
-                items = folder.all().order_by('-datetime_received').only(
-                    'datetime_received',
-                    'subject',
-                    'message_id'
+                items = (
+                    folder.all()
+                    .order_by("-datetime_received")
+                    .only("datetime_received", "subject", "message_id")
                 )
             except Exception as e:
                 # Fallback for non-email folders (Calendar, Contacts, etc.)
-                if 'message_id' in str(e):
-                    logger.debug(f"Folder {folder_name} doesn't support message_id - using fallback fields")
-                    items = folder.all().order_by('-datetime_received').only(
-                        'datetime_received',
-                        'subject'
+                if "message_id" in str(e):
+                    logger.debug(
+                        f"Folder {folder_name} doesn't support message_id - using fallback fields"
+                    )
+                    items = (
+                        folder.all()
+                        .order_by("-datetime_received")
+                        .only("datetime_received", "subject")
                     )
                 else:
                     raise
 
         # PHASE 0 FIX: Increased chunk sizes for Office 365 (was 200/100)
-        items.page_size = 500    # FindItem: 500 IDs per request (fewer SOAP calls)
-        items.chunk_size = 250   # GetItem: 250 items per request
+        items.page_size = 500  # FindItem: 500 IDs per request (fewer SOAP calls)
+        items.chunk_size = 250  # GetItem: 250 items per request
 
         # PHASE 0 FIX: Removed items.count() - triggers unnecessary EWS call
         # Using dynamic counting instead
@@ -840,8 +837,10 @@ def backup_folder_ews(
                 # PHASE 1: Early abort when reaching old emails (sorted descending)
                 if not full_sync and last_backup_ews_dt is not None:
                     # CRITICAL: Early abort ONLY safe with descending sort!
-                    if not hasattr(items, '_order_by') or not items._order_by:
-                        logger.error("Early abort requires order_by('-datetime_received') - skipping abort!")
+                    if not hasattr(items, "_order_by") or not items._order_by:
+                        logger.error(
+                            "Early abort requires order_by('-datetime_received') - skipping abort!"
+                        )
                     elif item.datetime_received <= last_backup_ews_dt:
                         logger.info(
                             f"Reached old emails (threshold: {last_backup_ews_dt}) "
@@ -850,12 +849,14 @@ def backup_folder_ews(
                         break
 
                 # Collect metadata for batch MIME loading
-                new_items_data.append({
-                    'item': item,
-                    'message_id': message_id,
-                    'datetime_received': item.datetime_received,
-                    'subject': item.subject or 'no_subject'
-                })
+                new_items_data.append(
+                    {
+                        "item": item,
+                        "message_id": message_id,
+                        "datetime_received": item.datetime_received,
+                        "subject": item.subject or "no_subject",
+                    }
+                )
 
             except Exception as e:
                 logger.warning(f"Failed to process email metadata: {e}")
@@ -868,8 +869,8 @@ def backup_folder_ews(
 
             for item_data in new_items_data:
                 try:
-                    item = item_data['item']
-                    message_id = item_data['message_id']
+                    item = item_data["item"]
+                    message_id = item_data["message_id"]
 
                     # Refresh item to load MIME content (this uses chunk_size internally)
                     # Note: refresh() doesn't accept additional_fields parameter
@@ -880,28 +881,25 @@ def backup_folder_ews(
                     # handles the common case of overnight reports that arrive
                     # after local midnight but before UTC midnight (otherwise
                     # the filename date would be off by one day).
-                    timezone_name = os.getenv('REPORT_TIMEZONE', 'Europe/Berlin')
-                    dt_received = item_data['datetime_received']
+                    timezone_name = os.getenv("REPORT_TIMEZONE", "Europe/Berlin")
+                    dt_received = item_data["datetime_received"]
                     if dt_received.tzinfo is not None:
                         dt_received = dt_received.astimezone(ZoneInfo(timezone_name))
-                    date_str = dt_received.strftime('%Y-%m-%d')
-                    subject = sanitize_filename(
-                        item_data['subject'],
-                        base_path=folder_path
-                    )
+                    date_str = dt_received.strftime("%Y-%m-%d")
+                    subject = sanitize_filename(item_data["subject"], base_path=folder_path)
 
                     # Create filename
                     filename_base = f"{date_str}_{subject}"
 
                     # Handle duplicate filenames
-                    filename = filename_base + '.eml'
+                    filename = filename_base + ".eml"
                     counter = 1
                     while (folder_path / filename).exists():
                         filename = f"{filename_base}_{counter}.eml"
                         counter += 1
 
                     # Save as .eml file
-                    with open(folder_path / filename, 'wb') as f:
+                    with open(folder_path / filename, "wb") as f:
                         f.write(mime_content)
 
                     # Store Message-ID in metadata database
@@ -912,7 +910,9 @@ def backup_folder_ews(
                     # Progress logging every 10 emails
                     if backed_up % 10 == 0:
                         processed = backed_up + skipped
-                        logger.info(f"Progress: {processed} processed ({backed_up} new, {skipped} skipped)")
+                        logger.info(
+                            f"Progress: {processed} processed ({backed_up} new, {skipped} skipped)"
+                        )
 
                 except Exception as e:
                     logger.warning(f"Failed to backup email: {e}")
@@ -928,7 +928,7 @@ def backup_folder_ews(
             update_sync_state(
                 folder_name,
                 last_sync_timestamp=backup_start_time.isoformat(),
-                last_sync_method='datetime_received' if sync_state_record else 'full_scan'
+                last_sync_method="datetime_received" if sync_state_record else "full_scan",
             )
         else:
             logger.warning(
@@ -939,8 +939,7 @@ def backup_folder_ews(
         # PHASE 0: Enhanced logging for performance measurement
         processed = backed_up + skipped
         logger.info(
-            f"{folder_name}: downloaded {backed_up}, skipped {skipped}, "
-            f"total processed {processed}"
+            f"{folder_name}: downloaded {backed_up}, skipped {skipped}, total processed {processed}"
         )
 
     except Exception as e:
@@ -964,27 +963,21 @@ def main() -> int:
         >>> sys.exit(main())
     """
     parser = argparse.ArgumentParser(
-        description='Backup Exchange/Office 365 emails to local filesystem'
+        description="Backup Exchange/Office 365 emails to local filesystem"
     )
     parser.add_argument(
-        '--folder',
-        help='Backup specific folder only (e.g., "Inbox")',
-        default=None
+        "--folder", help='Backup specific folder only (e.g., "Inbox")', default=None
     )
     parser.add_argument(
-        '--full-sync',
-        action='store_true',
-        help='Re-download all emails (default: incremental)'
+        "--full-sync", action="store_true", help="Re-download all emails (default: incremental)"
     )
     parser.add_argument(
-        '--dry-run',
-        action='store_true',
-        help='Test connection and list folders without downloading emails'
+        "--dry-run",
+        action="store_true",
+        help="Test connection and list folders without downloading emails",
     )
     parser.add_argument(
-        '--verbose',
-        action='store_true',
-        help='Enable verbose logging (DEBUG level)'
+        "--verbose", action="store_true", help="Enable verbose logging (DEBUG level)"
     )
 
     args = parser.parse_args()
@@ -993,10 +986,8 @@ def main() -> int:
     log_level = logging.DEBUG if args.verbose else logging.INFO
     logging.basicConfig(
         level=log_level,
-        format='%(asctime)s [%(levelname)s] %(message)s',
-        handlers=[
-            logging.StreamHandler()
-        ]
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        handlers=[logging.StreamHandler()],
     )
 
     try:
@@ -1014,7 +1005,11 @@ def main() -> int:
         logger.info("=" * 60)
         logger.info(f"Account: {EMAIL}")
         logger.info(f"Backup Path: {BACKUP_PATH.absolute()}")
-        mode = 'DRY RUN (test only)' if args.dry_run else ('Full Sync' if args.full_sync else 'Incremental')
+        mode = (
+            "DRY RUN (test only)"
+            if args.dry_run
+            else ("Full Sync" if args.full_sync else "Incremental")
+        )
         logger.info(f"Mode: {mode}")
         if DOMAIN:
             logger.info(f"Domain: {DOMAIN}")
@@ -1026,9 +1021,7 @@ def main() -> int:
 
         # Use EWS for backup
         success = backup_via_ews(
-            dry_run=args.dry_run,
-            full_sync=args.full_sync,
-            folder_filter=args.folder
+            dry_run=args.dry_run, full_sync=args.full_sync, folder_filter=args.folder
         )
 
         if not success:
@@ -1050,5 +1043,5 @@ def main() -> int:
         return 1
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

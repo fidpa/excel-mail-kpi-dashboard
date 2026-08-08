@@ -100,9 +100,21 @@ Health endpoint used by the dashboard banner and by external monitoring. Intenti
     "retries_used": 0,
     "missing_fields": null,
     "error_message": null
-  }
+  },
+  "pipeline_stale": false
 }
 ```
+
+`last_pipeline_run` is `null` until the pipeline has written its first row.
+
+### `pipeline_stale`
+
+`true` when the last pipeline run is missing, unparseable, or older than
+`PIPELINE_STALE_HOURS` (default `26`). It answers a different question than
+`data_status`: the latter describes today's *data*, this one describes the
+*importer*. A broken cron job on a Saturday leaves `data_status` at the
+reassuring `not_workday` while `pipeline_stale` turns `true` — which is why the
+dashboard banner keys on this field and why monitoring should alert on it.
 
 ### `data_status` values
 
