@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-08-12
+
+### Fixed
+- `setup/setup.sh` is now committed with the executable bit set (`755`,
+  previously `644`). Every documented invocation already prefixes it with
+  `bash` (`sudo bash setup/setup.sh`), so installs following the README or the
+  quickstart tutorial were never affected — but `docs/explanation/why-fastapi-sqlite.md`
+  describes the deployment story as `git clone && setup.sh`, and a clone
+  preserves git's tracked file mode, so that literal invocation failed with
+  `Permission denied` until now
+
 ## [0.2.1] — 2026-08-08
 
 ### Fixed
@@ -81,7 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pytest test suite for the pipeline and the status API
 - GitHub Actions CI: ruff + pytest on Python 3.10 / 3.11 / 3.12
 
-[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/releases/tag/v0.1.0
