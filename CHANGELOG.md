@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-08-28: The configuration reference names every variable
+
+Three of the paths the extractor reads from the environment were documented in
+`docs/reference/env-vars.md` and nowhere else, while `README.md` points at
+`.env.example` as the complete list. The knob that drives the stale-run banner
+was missing from the README table for the same reason. One default carried a
+German file name into an otherwise English repository.
+
+### Added
+
+- **`MAILS_DIR`, `DB_PATH` and `CSV_PATH` can be set without reading
+  `extract_metrics.py`.** All three are read through `os.environ.get` in
+  `scripts/extract_metrics.py` and were absent from `.env.example`, which
+  `README.md` calls the complete list. They now have a `Storage paths` block there, commented out with their
+  in-repository defaults.
+- **The stale-run threshold is in the README table.** `PIPELINE_STALE_HOURS`
+  (default 26) drives the red "import has stalled" banner. v0.2.1 added it to
+  `.env.example` and `docs/reference/env-vars.md` but left the README untouched.
+
+### Changed
+
+- **Breaking: the default CSV the extractor appends to is `db/metrics.csv`.**
+  It was `db/datenbasis.csv`, the one German name left in the repository.
+  `CSV_PATH` overrides it, and the extractor only appends when the file already
+  exists, so a deployment that never created one is unaffected.
+
+### Upgrade notes
+
+If you rely on the default CSV path, do one of the following before the next
+nightly run, otherwise the extractor stops appending to your file without
+saying so:
+
+```bash
+# Either rename the file
+mv db/datenbasis.csv db/metrics.csv
+# or keep the old name and pin it in .env
+echo 'CSV_PATH=db/datenbasis.csv' >> .env
+```
+
+Nothing else changes. `MAILS_DIR`, `DB_PATH` and `PIPELINE_STALE_HOURS` keep the
+defaults they had; only their documentation is new.
+
 ## [0.2.3] - 2026-08-28: Release notes checked against the tags they describe
 
 Every section below was read against the tag it belongs to and corrected where
@@ -215,7 +257,8 @@ run to judge, `data_status` reported `not_workday` and looked reassuring.
 - **A push to `main` and a pull request against it are checked before they are
   merged.** GitHub Actions runs ruff and pytest on Python 3.10, 3.11 and 3.12.
 
-[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.0...v0.2.1

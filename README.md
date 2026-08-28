@@ -134,6 +134,7 @@ For a production deployment with HTTPS, see [`docs/how-to/deploy-systemd.md`](do
 | `HOLIDAY_COUNTRY`           | no       | ISO 3166-1 country code for the workday calendar (default: `DE`)  |
 | `HOLIDAY_SUBDIV`            | no       | Subdivision (e.g. `NI` for Lower Saxony, `NY` for New York)       |
 | `PIPELINE_ALERT_COMMAND`    | no       | Shell command piped the failure message on stdin                  |
+| `PIPELINE_STALE_HOURS`      | no       | Age in hours after which the dashboard flags the last pipeline run as stale (default: `26`) |
 
 The complete list is in [`.env.example`](.env.example).
 

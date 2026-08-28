@@ -33,7 +33,7 @@ Variables are grouped by what they configure.
 | `BACKUP_PATH`          | `./mails`                     | Where to keep downloaded `.eml` files                  |
 | `MAILS_DIR`            | `./mails`                     | Where the extractor looks for `.eml` files             |
 | `DB_PATH`              | `./db/dashboard.db`           | SQLite database path                                   |
-| `CSV_PATH`             | `./db/datenbasis.csv`         | Optional CSV the extractor appends new rows to         |
+| `CSV_PATH`             | `./db/metrics.csv`            | Optional CSV the extractor appends new rows to         |
 | `MAX_SUBJECT_LENGTH`   | `50`                          | Max chars from the email subject used in the filename  |
 
 ## XLS layout

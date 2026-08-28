@@ -46,7 +46,7 @@ except ImportError:
 SCRIPT_DIR = Path(__file__).parent
 MAILS_DIR = Path(os.environ.get("MAILS_DIR", SCRIPT_DIR.parent / "mails"))
 DB_PATH = Path(os.environ.get("DB_PATH", SCRIPT_DIR.parent / "db" / "dashboard.db"))
-CSV_PATH = Path(os.environ.get("CSV_PATH", SCRIPT_DIR.parent / "db" / "datenbasis.csv"))
+CSV_PATH = Path(os.environ.get("CSV_PATH", SCRIPT_DIR.parent / "db" / "metrics.csv"))
 
 # Mail-filename patterns. Files are matched by substring (case-insensitive).
 MAIL_PATTERN_PRIMARY = os.environ.get("MAIL_PATTERN_PRIMARY", "Primary-Report")
