@@ -30,3 +30,9 @@ ignore = [
 [format]
 quote-style = "double"
 indent-style = "space"
+# The fenced Python in docs/ is illustrative, not runnable: the blocks carry
+# "..." as an elision in prose. ruff 0.16 formats Markdown code blocks and reads
+# that as real code, splitting `"metric_a1", ...,` across lines. ruff 0.6.9, the
+# version CI pins, does not touch Markdown at all, so without this a contributor
+# with a current toolchain sees `ruff format --check .` fail where CI passes.
+exclude = ["*.md"]

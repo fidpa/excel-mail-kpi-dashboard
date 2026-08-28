@@ -93,7 +93,7 @@ Health endpoint used by the dashboard banner and by external monitoring. Intenti
   "last_pipeline_run": {
     "id": 217,
     "run_date": "2026-05-11",
-    "run_timestamp": "2026-05-11T00:34:12.882034",
+    "run_timestamp": "2026-05-11T00:34:12.882034+00:00",
     "status": "ok",
     "primary_ok": 1,
     "secondary_ok": 1,

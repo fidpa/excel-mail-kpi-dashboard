@@ -19,7 +19,7 @@ import sqlite3
 import threading
 import time
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import bcrypt
@@ -503,8 +503,11 @@ def _is_pipeline_stale(last_run: dict | None) -> bool:
         last_ts = datetime.fromisoformat(last_run["run_timestamp"])
     except ValueError:
         return True
-    # run_timestamp is written as naive UTC (datetime.utcnow) by the pipeline.
-    return datetime.utcnow() - last_ts > timedelta(hours=PIPELINE_STALE_HOURS)
+    if last_ts.tzinfo is None:
+        # Rows written before 0.3.1 carry naive UTC; the pipeline now writes an
+        # offset. Reading both is what keeps an existing database working.
+        last_ts = last_ts.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc) - last_ts > timedelta(hours=PIPELINE_STALE_HOURS)
 
 
 @app.get("/api/pipeline/status")

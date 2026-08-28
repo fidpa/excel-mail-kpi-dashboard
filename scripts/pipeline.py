@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 from datetime import date as _date_cls
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -180,7 +180,7 @@ def update_pipeline_status(
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 run_date,
-                datetime.utcnow().isoformat(),
+                datetime.now(timezone.utc).isoformat(),
                 status,
                 int(primary_ok),
                 int(secondary_ok),

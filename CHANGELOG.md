@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-08-28: Timestamps carry their timezone
+
+The pipeline wrote its run timestamps with `datetime.utcnow()`, which Python 3.12
+deprecates and which produces a string with no offset in it. A reader had to know
+out of band that the value meant UTC, and the comment in `src/app.py` said so in
+prose. Separately, `ruff format --check .` was the one gate that answered
+differently depending on which ruff a contributor had installed.
+
+### Changed
+
+- **Breaking: `run_timestamp` carries a UTC offset.** `GET /api/pipeline/status`
+  now returns `2026-05-11T00:34:12.882034+00:00` where it returned
+  `2026-05-11T00:34:12.882034`. `scripts/pipeline.py` writes
+  `datetime.now(timezone.utc)`, so the value says which zone it is in instead of
+  relying on a convention. Anything parsing the field with
+  `datetime.fromisoformat` is unaffected; anything slicing the string by position
+  is not.
+- **An existing database keeps working across the change.**
+  `_is_pipeline_stale()` in `src/app.py` reads a timestamp without an offset as
+  UTC, so rows written by earlier versions still compare correctly and the stale
+  banner does not fire on the upgrade. Two tests cover that path.
+- **`ruff format --check .` gives the same answer on ruff 0.6.9 and ruff 0.16.**
+  `.ruff.toml` excludes `*.md` from the formatter. ruff 0.16 formats fenced code
+  blocks in Markdown, and three files under `docs/` carry Python that is
+  illustrative rather than runnable: the formatter read the `...` elision in
+  `docs/how-to/add-new-metric.md` as real code and split the surrounding list.
+  The CI-pinned 0.6.9 never touched Markdown, so the gate passed while a
+  contributor with a current toolchain saw it fail.
+- **The test suite no longer warns about its own code.** The six
+  `datetime.utcnow()` calls in `scripts/pipeline.py`, `src/app.py` and
+  `tests/test_app_pipeline_status.py` produced 12 of the 14 deprecation warnings
+  in a run; the remaining two come from `holidays` and the starlette test client.
+
+### Upgrade notes
+
+Nothing to do for a deployment. The dashboard reads both timestamp forms, and the
+first pipeline run after the upgrade writes the new one.
+
+If you consume `GET /api/pipeline/status` from your own code, check how it parses
+`run_timestamp`. `datetime.fromisoformat` handles both forms. A parser that
+assumes a fixed length, or that appends its own `Z`, needs adjusting.
+
 ## [0.3.0] - 2026-08-28: The configuration reference names every variable
 
 Three of the paths the extractor reads from the environment were documented in
@@ -20,8 +62,8 @@ German file name into an otherwise English repository.
 - **`MAILS_DIR`, `DB_PATH` and `CSV_PATH` can be set without reading
   `extract_metrics.py`.** All three are read through `os.environ.get` in
   `scripts/extract_metrics.py` and were absent from `.env.example`, which
-  `README.md` calls the complete list. They now have a `Storage paths` block there, commented out with their
-  in-repository defaults.
+  `README.md` calls the complete list. They now have a `Storage paths` block
+  there, commented out with their in-repository defaults.
 - **The stale-run threshold is in the README table.** `PIPELINE_STALE_HOURS`
   (default 26) drives the red "import has stalled" banner. v0.2.1 added it to
   `.env.example` and `docs/reference/env-vars.md` but left the README untouched.
@@ -257,7 +299,8 @@ run to judge, `data_status` reported `not_workday` and looked reassuring.
 - **A push to `main` and a pull request against it are checked before they are
   merged.** GitHub Actions runs ruff and pytest on Python 3.10, 3.11 and 3.12.
 
-[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.1...v0.2.2

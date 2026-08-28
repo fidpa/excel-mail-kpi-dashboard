@@ -75,7 +75,8 @@ Append-only audit log of every pipeline run.
 CREATE TABLE pipeline_status (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     run_date        TEXT NOT NULL,        -- ISO date the run was *for*
-    run_timestamp   TEXT NOT NULL,        -- ISO timestamp when row was written
+    run_timestamp   TEXT NOT NULL,        -- ISO timestamp when row was written (UTC,
+                                          -- with offset since 0.3.1; naive before)
     status          TEXT NOT NULL,        -- see table below
     primary_ok      INTEGER NOT NULL,     -- 0 / 1
     secondary_ok    INTEGER NOT NULL,     -- 0 / 1

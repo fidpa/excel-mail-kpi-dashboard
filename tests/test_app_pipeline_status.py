@@ -7,7 +7,7 @@ DB_PATH is patched onto the temporary fixture DB.
 
 import sqlite3
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -238,7 +238,7 @@ class TestGetPipelineStatus:
         test_client, db_path = client
         today = date.today().isoformat()
         _insert_complete_metrics(db_path, today)
-        recent = datetime.utcnow().isoformat()
+        recent = datetime.now(timezone.utc).isoformat()
         conn = sqlite3.connect(str(db_path))
         conn.execute(
             """
@@ -266,9 +266,18 @@ class TestIsPipelineStale:
         assert app_module._is_pipeline_stale({"run_timestamp": "not-a-date"}) is True
 
     def test_recent_timestamp_not_stale(self):
-        ts = datetime.utcnow().isoformat()
+        ts = datetime.now(timezone.utc).isoformat()
         assert app_module._is_pipeline_stale({"run_timestamp": ts}) is False
 
     def test_old_timestamp_is_stale(self):
-        ts = (datetime.utcnow() - timedelta(hours=30)).isoformat()
+        ts = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+        assert app_module._is_pipeline_stale({"run_timestamp": ts}) is True
+
+    def test_naive_recent_timestamp_not_stale(self):
+        # Rows written before 0.3.1 carry no offset and must keep working.
+        ts = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+        assert app_module._is_pipeline_stale({"run_timestamp": ts}) is False
+
+    def test_naive_old_timestamp_is_stale(self):
+        ts = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=30)).isoformat()
         assert app_module._is_pipeline_stale({"run_timestamp": ts}) is True
