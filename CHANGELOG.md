@@ -7,92 +7,216 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.2] — 2026-08-12
+## [0.2.3] - 2026-08-28: Release notes checked against the tags they describe
 
-### Fixed
-- `setup/setup.sh` is now committed with the executable bit set (`755`,
-  previously `644`). Every documented invocation already prefixes it with
-  `bash` (`sudo bash setup/setup.sh`), so installs following the README or the
-  quickstart tutorial were never affected — but `docs/explanation/why-fastapi-sqlite.md`
-  describes the deployment story as `git clone && setup.sh`, and a clone
-  preserves git's tracked file mode, so that literal invocation failed with
-  `Permission denied` until now
+Every section below was read against the tag it belongs to and corrected where
+the code contradicted it. The entries now lead with what changes for the
+operator, and the section headings carry the headline that the release title is
+built from, so title and body come from the same line. A `release.yml` reads
+both from there when a version tag is pushed.
 
-## [0.2.1] — 2026-08-08
-
-### Fixed
-- `PIPELINE_STALE_HOURS` (default 26) is documented. It shipped with v0.2.0 but
-  appeared in neither `.env.example` nor `docs/reference/env-vars.md` nor the
-  README table, so the only way to find the knob behind the dashboard's red
-  "import has stalled" banner was to read `src/app.py`
-- `docs/reference/api-endpoints.md` shows `pipeline_stale` in the documented
-  response of `GET /api/pipeline/status` — the field v0.2.0 added for exactly
-  this purpose was missing from the reference that monitoring is written
-  against. The section now also states how it differs from `data_status`: a
-  broken cron job on a weekend leaves `data_status` at the reassuring
-  `not_workday` while `pipeline_stale` turns `true`
-- `docs/reference/database-schema.md` no longer annotates
-  `pipeline_status.status` as `'ok' | 'incomplete'`. v0.2.0 added `not_workday`
-  and `error`; all four values are now tabled with their trigger conditions, and
-  consumers are told to treat the set as open rather than exhaustive
-
-### Changed
-- The `lint` CI job passes for the first time. It had failed on every run since
-  v0.1.0, which meant an actual lint regression would have been
-  indistinguishable from the standing noise. The 16 findings cleared: unsorted
-  imports, `raise ... from e` in the four `except` blocks of `src/app.py`,
-  merged `with` statements in `tests/test_pipeline.py`, an explicit
-  `strict=False` on the `zip()` over offset slices in `import_csv.py`, and
-  `str | None` in place of `Optional[str]`
-- `ruff format` applied across `src/`, `scripts/` and `tests/` (6 files). The
-  tree now satisfies both the ruff 0.6.9 pinned in CI and current ruff 0.16, so
-  a contributor with an up-to-date toolchain sees the same result as the gate
-- `.ruff.toml` ignores `UP038`. Ruff has since withdrawn the rule itself —
-  `isinstance(x, int | float)` is slower than the tuple form and wrongly
-  suggests other typing syntax works in `isinstance` — but the pinned 0.6.9
-  still reports it
-
-## [0.2.0] — 2026-07-03
+Documentation and CI only. No code, configuration or on-disk format changed.
+Every measured value, path and symbol name in the older sections was kept unless
+the tag it describes says otherwise.
 
 ### Added
-- Pipeline watchdog: `/api/pipeline/status` now returns `pipeline_stale` (true when
-  the last run is missing or older than `PIPELINE_STALE_HOURS`, default 26); the
-  dashboard shows a red banner even on weekends when the import has stalled
-- Crash handling in `pipeline.py`: an unhandled exception now records a `error`
-  status row, sends an alert, and exits non-zero instead of dying silently
-- Repair run now records an `incomplete` status and alerts (today only) when a
-  day cannot be repaired
+
+- **Pushing a version tag publishes the release.**
+  `.github/workflows/release.yml` cuts the changelog section for the tag, uses
+  it as the release body, and takes the title from the headline in the same
+  heading. It refuses to publish when the section is empty, warns in the
+  workflow log when a heading carries no headline instead of quietly falling
+  back to the bare tag name, and stops at the link-reference block so the oldest
+  section does not paste those links into its body.
+- **A tag whose number `pyproject.toml` does not carry fails the workflow.**
+  `project.version` is the single source for the released version; the check
+  runs before the release is cut, so a mismatch stops the publication instead of
+  shipping a release that names a different version in its metadata.
 
 ### Changed
-- Nightly run records `not_workday` instead of `incomplete` for weekends/holidays
-- `extract_metrics.open_db` enables WAL journal mode so pipeline writes no longer
-  block dashboard reads
-- Pipeline console logging is suppressed under cron (non-TTY) to avoid duplicate
-  log lines when stdout is already redirected into `pipeline.log`
+
+- **Each section heading carries the headline of its release.** The form is
+  `## [X.Y.Z] - YYYY-MM-DD: <headline>`. Titles used to be typed by hand at
+  `gh release create` and existed only on GitHub, so nothing in the repository
+  recorded what a release was supposed to be called.
+- **Every entry begins with the effect on a running installation**, with the
+  cause and the file, function or configuration variable behind it in the
+  paragraph.
+- **The `[0.1.0]` heading carries the date of its tag.** It read `2026-05-11`;
+  the commit `ff64ecf` and the release both date to 2026-05-14.
+- **`PIPELINE_STALE_HOURS` is no longer described as undiscoverable in the
+  `[0.2.1]` section.** The entry said the source was the only place to find it,
+  while the `[0.2.0]` section and the v0.2.0 release body both named the
+  variable and its default of 26 hours. The entry also listed the README table
+  among the places that were brought up to date; the README was not touched by
+  that release and still does not carry the variable. Its table is a selection
+  and points at `.env.example` for the full set.
+- **The `[0.2.0]` crash-handling entry no longer credits the exit code to that
+  release.** An unhandled exception already left `scripts/pipeline.py` with a
+  traceback and exit code 1. What v0.2.0 added is the `error` status row and the
+  alert.
+- **The `[0.2.1]` lint entry accounts for all 16 findings.** The list named 14
+  of them: the f-string without placeholders in `scripts/pipeline.py` was
+  missing, and `UP038` was counted as cleared although it was silenced in
+  `.ruff.toml`. The same entry now also names the `[lint.per-file-ignores]` and
+  `[format]` sections that release added.
+- **The claim that the tree satisfies current ruff is bounded to the Python
+  sources.** `ruff format --check .` is what CI runs, and under ruff 0.16 it
+  reports three Markdown files under `docs/` whose fenced code blocks newer
+  versions format as well.
+- **The `[0.2.0]` logging entry describes the condition the code tests.** The
+  console handler is attached only for a TTY; the shipped
+  `setup/systemd/dashboard-pipeline.service` sends output to the journal rather
+  than redirecting it into `pipeline.log`, which the entry named as the reason.
+- **The `[0.2.2]` entry no longer names the error message of the failing
+  invocation.** `git clone && setup.sh` is a deployment story, not a shell
+  command that resolves; the executable bit is what `./setup.sh` needs.
+- **The changelog is plain ASCII.** Em dashes stood in for a colon, a
+  parenthesis and a causal clause, sometimes in the same paragraph.
+
+### Upgrade notes
+
+Nothing to do. This release changes changelog text and adds a workflow.
+
+## [0.2.2] - 2026-08-12: The installer is executable in a fresh clone
 
 ### Fixed
-- EWS backup no longer advances `sync_state` when an item-level download fails,
-  so failed emails are retried on the next incremental run instead of being
-  skipped forever
 
-## [0.1.0] — 2026-05-11
+- **A fresh clone can run `setup/setup.sh` without a shell in front of it.**
+  The file was committed with mode `644` from v0.1.0 through v0.2.1, and a clone
+  reproduces the tracked mode. Every invocation documented in `README.md`,
+  `docs/tutorial/01-quickstart.md` and `docs/how-to/deploy-systemd.md` prefixes
+  it with `bash` (`sudo bash setup/setup.sh`), so those paths worked;
+  `docs/explanation/why-fastapi-sqlite.md` describes the deployment story as
+  `git clone && setup.sh`, and that form needs the bit. The file now ships as
+  `755`.
+
+## [0.2.1] - 2026-08-08: The stale-run knob and the status values are documented
+
+v0.2.0 added a watchdog, an environment variable to tune it and two further
+values for `pipeline_status.status`. The reference documentation that monitoring
+is written against did not follow, and the `lint` job of the CI had never
+passed, so a real lint regression would have looked exactly like the standing
+noise. This release closes both.
+
+### Fixed
+
+- **The threshold behind the red "import has stalled" banner can be set without
+  reading the source.** `PIPELINE_STALE_HOURS` (default 26) shipped with v0.2.0
+  and was named only in that release's changelog entry.
+  `.env.example` and `docs/reference/env-vars.md` list it now.
+- **Monitoring written against the API reference sees `pipeline_stale`.**
+  `docs/reference/api-endpoints.md` shows the field in the documented response
+  of `GET /api/pipeline/status`; v0.2.0 added it for exactly that purpose and
+  left the reference behind. The section also states how it differs from
+  `data_status`: a broken cron job on a weekend leaves `data_status` at the
+  reassuring `not_workday` while `pipeline_stale` turns `true`.
+- **An alert rule that checks `pipeline_status.status` against two values no
+  longer misses half the set.** `docs/reference/database-schema.md` annotated
+  the column as `'ok' | 'incomplete'`; v0.2.0 added `not_workday` and `error`.
+  All four values are tabled with their trigger conditions, and consumers are
+  told to treat the set as open rather than exhaustive.
+
+### Changed
+
+- **A lint regression is distinguishable from the standing noise again.** The
+  `lint` job passes for the first time. It runs `ruff check .` and
+  `ruff format --check .` with ruff 0.6.9, and both reject the two trees that
+  preceded this release: 15 findings at `ff64ecf` (v0.1.0), 16 at `9ccc0c5`
+  (v0.2.0), and six unformatted files in each. The 16 were five unsorted import
+  blocks, four `raise ... from e` in the `except` clauses of `src/app.py`, two
+  nested `with` statements in `tests/test_pipeline.py`, two `Optional[str]`
+  annotations replaced by `str | None`, one `zip()` over offset slices in
+  `import_csv.py` given an explicit `strict=False`, one f-string without
+  placeholders in `pipeline.py`, and one `isinstance` tuple form that stays, see
+  below.
+- **A contributor with a current ruff sees the same Python findings as the
+  gate.** `ruff format` applied across `src/`, `scripts/` and `tests/`
+  (6 files). The Python sources satisfy both the ruff 0.6.9 pinned in CI and
+  ruff 0.16. `ruff format --check .` covers the whole tree, and under 0.16 it
+  still reports three Markdown files under `docs/`, whose fenced code blocks
+  newer ruff versions format as well.
+- **`UP038` is silenced rather than obeyed.** `.ruff.toml` ignores it: ruff has
+  since withdrawn the rule, because `isinstance(x, int | float)` is slower than
+  the tuple form and wrongly suggests other typing syntax works in `isinstance`.
+  The pinned 0.6.9 still reports it. The same file gained
+  `[lint.per-file-ignores]` (`B011` under `tests/`, `UP007` under `scripts/`)
+  and a `[format]` section pinning double quotes and space indentation.
+
+## [0.2.0] - 2026-07-03: A pipeline that stops running now says so
+
+The failure this release is about produces no error value. A nightly run that
+does not happen writes nothing, and a dashboard without a watchdog keeps showing
+the last good day. At a weekend the completeness check made it worse: with no
+run to judge, `data_status` reported `not_workday` and looked reassuring.
 
 ### Added
-- FastAPI dashboard (`src/app.py`) with horizontal day-over-day KPI comparison view
-- Mail pipeline (`scripts/pipeline.py`) — backup + extract + retry + repair
-- EWS mail backup (`scripts/fetch_emails_ews.py`) — incremental, parallel, deduplicated
-- XLS attachment extractor (`scripts/extract_metrics.py`) — sheet cells + body regex
-- Historical CSV importer (`scripts/import_csv.py`) with fingerprint-based date assignment
-- bcrypt + HMAC cookie + optional TOTP authentication
-- PWA manifest + service worker for offline-capable static assets
-- Workday-aware completeness checks via the `holidays` library
-- systemd service + timer templates (`setup/systemd/`)
-- nginx reverse-proxy template (`setup/nginx/`)
-- DIATAXIS-organised documentation (`docs/`)
-- pytest test suite for the pipeline and the status API
-- GitHub Actions CI: ruff + pytest on Python 3.10 / 3.11 / 3.12
 
-[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.2...HEAD
+- **A stalled import is visible on the dashboard, weekends included.**
+  `GET /api/pipeline/status` returns `pipeline_stale`, true when the last run is
+  missing or older than `PIPELINE_STALE_HOURS` (default 26, read in
+  `src/app.py`). The dashboard renders a red banner from it.
+- **A crashing pipeline leaves a record and an alert, not just a traceback.** An
+  unhandled exception in `scripts/pipeline.py` is caught around the whole run,
+  writes a `pipeline_status` row with status `error` and the exception type,
+  sends an alert through `send_notification()` and exits 1. Before, the
+  exception propagated with the same exit code but without the row and the
+  alert.
+- **A repair run that cannot close a gap says so.** `run_repair()` records an
+  `incomplete` status for the day and alerts, for the current day only.
+
+### Changed
+
+- **A weekend no longer looks like a failed import.** The nightly run records
+  `not_workday` instead of `incomplete` when `_is_workday()` is false.
+- **Dashboard reads no longer wait behind pipeline writes.**
+  `extract_metrics.open_db` sets `PRAGMA journal_mode=WAL`.
+- **The pipeline log carries one line per event when nobody is watching.** The
+  console handler in `setup_logging()` is attached only when
+  `sys.stdout.isatty()`; a non-interactive invocation, whether from the shipped
+  systemd timer or from cron, writes through the `RotatingFileHandler` alone.
+
+### Fixed
+
+- **A mail whose download fails is retried instead of skipped for good.** The
+  EWS backup no longer advances `sync_state` when an item-level download fails,
+  so the affected items are picked up by the next incremental run.
+
+## [0.1.0] - 2026-05-14: First public release of the mail-to-KPI pipeline
+
+### Added
+
+- **KPI figures from three daily report mails, compared day over day in the
+  browser.** FastAPI dashboard in `src/app.py` with a horizontal comparison
+  view.
+- **One nightly command runs the whole path.** `scripts/pipeline.py` chains
+  backup, extraction, retry and repair.
+- **The mailbox stays the source of truth.** `scripts/fetch_emails_ews.py`
+  backs up over EWS, incrementally, in parallel and deduplicated.
+- **Figures come from the spreadsheet or, failing that, from the mail body.**
+  `scripts/extract_metrics.py` reads fixed sheet cells and falls back to regular
+  expressions over the body.
+- **Existing history can be loaded without the mails.**
+  `scripts/import_csv.py` assigns dates by fingerprint.
+- **The dashboard is password-protected without a user database.** bcrypt hash,
+  HMAC-signed cookie and optional TOTP.
+- **The dashboard installs on a phone and survives a lost connection.** PWA
+  manifest and service worker for the static assets.
+- **Weekends and public holidays do not count as missing data.** Completeness
+  checks use the `holidays` library.
+- **Deployment is a service and a timer, not a shell session.** systemd
+  templates under `setup/systemd/`.
+- **The dashboard is reachable over TLS through a reverse proxy.** nginx
+  template under `setup/nginx/`.
+- **Documentation is sorted by what the reader wants to do.** DIATAXIS layout
+  under `docs/`.
+- **A change to the pipeline or the status API breaks a test, not production.**
+  pytest suite under `tests/`.
+- **A push to `main` and a pull request against it are checked before they are
+  merged.** GitHub Actions runs ruff and pytest on Python 3.10, 3.11 and 3.12.
+
+[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.1.0...v0.2.0
