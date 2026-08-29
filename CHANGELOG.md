@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-08-29: The README measured against the code
+
+Every claim in the README was looked up in the source instead of remembered. Six
+of them had drifted: the file `src/app.py` was described as roughly 500 lines and
+is 565, the Python floor was justified with a `match` statement that appears
+nowhere in the repository, the SQLite floor of 3.35 was higher than anything the
+code uses, the parallel mail sync was described as four workers when it takes the
+smaller of four and the number of folders, WAL mode was credited to one of the two
+databases that use it, and the comparison table carried a RAM figure that nothing
+in the repository measures. None of these break an installation, but a README that
+a reader can catch out once stops being evidence for the claims it still gets right.
+
+### Changed
+
+- **The Requirements table now says where each floor comes from.** Python 3.10
+  because `pyproject.toml` declares `requires-python = ">=3.10"` and the code uses
+  PEP 604 annotations (`src/app.py`) and `zip(..., strict=...)`
+  (`scripts/import_csv.py`); SQLite 3.24 because that is where
+  `INSERT ... ON CONFLICT` in `scripts/fetch_emails_ews.py` became available.
+  nginx and systemd have no version floor and no longer claim one.
+- **The Configuration section lists every variable `.env.example` carries.** It
+  grew from 13 entries to all 35, grouped by mailbox, folders and patterns,
+  storage and pipeline, and dashboard, each with the default the code falls back
+  to. `PIPELINE_MAX_RETRIES` and `PIPELINE_RETRY_DELAY_MINUTES` were missing,
+  which left the feature list reading as if three attempts and 30 minutes were
+  fixed. `docs/reference/env-vars.md` already had all 35 and is unchanged.
+- **Two limits an operator meets on the first evening are documented.** All
+  session cookies in `src/app.py` are set with `secure=True`, so a browser
+  discards them on a plain-HTTP origin that is not localhost, and the installer
+  ships an HTTP-only nginx site. All four templates load their font from
+  `fonts.googleapis.com`, so an air-gapped host renders the fallback.
+- **A Security section names the soft edges.** `DASHBOARD_INTERNAL_HOST` is
+  compared against the client-supplied `Host` header and is a convenience, not an
+  authorisation check; the login rate limit counts per client IP and depends on
+  the proxy passing it through; `PIPELINE_ALERT_COMMAND` is run through `bash -c`.
+- **A Commands table documents the four entry points.** `scripts/pipeline.py`,
+  `scripts/fetch_emails_ews.py`, `scripts/extract_metrics.py` and
+  `scripts/import_csv.py` each take flags that appeared nowhere in the README,
+  `--repair` and `--full-sync` among them. The descriptions are the `argparse`
+  help strings.
+- **Typography and prose follow the release-message rules.** No em dashes, en
+  dashes, multiplication signs or ellipses outside the two ASCII diagrams, and
+  the clone command points at `github.com/fidpa/excel-mail-kpi-dashboard`
+  instead of a `<your-account>` placeholder.
+
 ## [0.4.0] - 2026-08-28: Timestamps carry their timezone
 
 The pipeline wrote its run timestamps with `datetime.utcnow()`, which Python 3.12
@@ -299,7 +344,8 @@ run to judge, `data_status` reported `not_workday` and looked reassuring.
 - **A push to `main` and a pull request against it are checked before they are
   merged.** GitHub Actions runs ruff and pytest on Python 3.10, 3.11 and 3.12.
 
-[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.2...v0.2.3
