@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009485.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.120-009485.svg)
 ![Status](https://img.shields.io/badge/Status-Beta-orange.svg)
 
 A daily KPI dashboard for organisations whose key numbers arrive every morning as Excel attachments in a shared mailbox. The pipeline syncs mail from Exchange or Microsoft 365 via EWS, parses the XLS attachments and the body text, stores the metrics in SQLite, and serves a horizontal day-over-day comparison view through FastAPI. A retry loop and an on-demand repair run cover the late and partial reports.
@@ -81,7 +81,7 @@ The installer needs `python3-venv` and `nginx` and enables `dashboard.service` p
 | Component        | Minimum    | Why this floor                                                                         |
 |------------------|------------|----------------------------------------------------------------------------------------|
 | Python           | 3.10       | `requires-python = ">=3.10"` in `pyproject.toml`; PEP 604 annotations (`str \| None`) and `zip(..., strict=...)` are used at runtime |
-| FastAPI          | 0.115.0    | Pinned, like every other dependency, in `requirements.txt`                             |
+| FastAPI          | 0.120.1    | Pinned, like every other dependency, in `requirements.txt`                             |
 | SQLite           | 3.24       | `INSERT ... ON CONFLICT` upsert in `scripts/fetch_emails_ews.py`; the version bundled with any Python 3.10 is newer |
 | nginx            | any        | Reverse proxy only; the shipped site uses `proxy_pass` and four `proxy_set_header` lines |
 | systemd          | any        | One service and one timer for the app and the nightly run                              |

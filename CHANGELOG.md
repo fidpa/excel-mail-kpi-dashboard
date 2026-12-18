@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-19: Dependency security update with two known limitations
+
+A vulnerability scan of `requirements.txt` found seven packages, direct and
+transitive, with known advisories at CVSS 8.7 or higher. This release moves all
+seven to newer versions, three of them as new pins for packages that were left to
+the resolver. Two further `starlette` findings at CVSS 7.5 and one `Pillow`
+finding on Python 3.10 stay open; they are listed under Known limitations. No
+application code changed.
+
+### Security
+
+- **The web stack no longer ships with the vulnerable `starlette` 0.38.6.**
+  `fastapi` goes from 0.115.0 to 0.120.1, which resolves to `starlette` 0.49.3
+  (CVSS 8.7 for the 0.38.6 line). `jinja2` goes from 3.1.4 to 3.1.6 (CVSS 8.8)
+  and `python-multipart` from 0.0.9 to 0.0.31 (CVSS 8.7).
+- **Image handling for the TOTP QR code uses a patched `Pillow` where Python
+  allows it.** `Pillow` 10.4.0 (CVSS 9.8) becomes 13.0.0 on Python 3.11 and
+  newer. The requirement is split by environment marker because Pillow 13.0.0
+  needs Python 3.11 or newer, and this project still supports 3.10. On Python
+  3.10 the pin is 12.3.0.
+- **Three transitive packages are pinned instead of left to the resolver.**
+  `anyio` 4.14.2 (CVSS 9.3), `h11` 0.16.0 (CVSS 9.1) and `certifi` 2026.10.18
+  (CVSS 9.1). Each carries a comment in `requirements.txt` saying why it is
+  listed.
+
+### Changed
+
+- **The README names the FastAPI version the project now pins.** The badge and
+  the Requirements table said 0.115; both say 0.120 and 0.120.1 now.
+
+### Known limitations
+
+- **`starlette` 0.49.3 still has two findings at CVSS 7.5.** The fixes are in
+  `starlette` 1.1.0 and 1.3.1. `starlette` 1.x changes the `TemplateResponse`
+  signature, and `src/app.py` calls it nine times, so the upgrade needs a code
+  change and is left for a later release.
+- **On Python 3.10, `Pillow` stays at 12.3.0, which has a finding the scan rates
+  at CVSS 7.0 or higher.** The fix exists only in 13.0.0, which does not install
+  on 3.10. Operators on 3.10 who want the fix need Python 3.11 or newer.
+
+Checked before release: 61 tests pass on Python 3.10, 3.11 and 3.12, ruff reports
+no findings, and a smoke run rendered a QR code, answered `GET /login` with 200
+and answered `POST /login` with a wrong password with 401.
+
 ## [0.4.1] - 2026-08-29: The README measured against the code
 
 Every claim in the README was looked up in the source instead of remembered. Six
@@ -344,7 +388,8 @@ run to judge, `data_status` reported `not_workday` and looked reassuring.
 - **A push to `main` and a pull request against it are checked before they are
   merged.** GitHub Actions runs ruff and pytest on Python 3.10, 3.11 and 3.12.
 
-[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fidpa/excel-mail-kpi-dashboard/compare/v0.2.3...v0.3.0
